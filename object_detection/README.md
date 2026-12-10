@@ -14,6 +14,11 @@ the shared math/preprocess/annotation helpers are vendored under
 inference runner is a thin direct wrapper over `torq.runtime.VMFBInferenceRunner`
 (`od_runner.py`).
 
+Building your own application on this image instead of running this one?
+See [CUSTOM_APPS.md](CUSTOM_APPS.md): what the shipped image holds at boot, how
+to take it over, and how to package your own work as a service — no abstraction,
+just the mechanism.
+
 ## Setup
 
 From the repo root, with the virtual environment active:
