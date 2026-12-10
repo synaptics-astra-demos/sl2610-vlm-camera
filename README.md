@@ -148,7 +148,7 @@ automatically - no flag needed.
 ### Switching back to the 7" panel (stock)
 
 ```sh
-fw_setenv dtbo 
+fw_setenv dtbo ''
 fw_setenv preboot show_logo
 cp /home/root/weston.ini.stock /etc/xdg/weston/weston.ini
 ```
