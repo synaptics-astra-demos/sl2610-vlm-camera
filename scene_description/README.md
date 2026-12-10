@@ -111,10 +111,12 @@ triggered by either the touch shutter or the button.
 
 The stock image drives a different panel. The steps below, run **on the
 board** from this directory, point the display pipeline at the 2.8" panel.
-No serial console / USB-UART converter is needed - the U-Boot environment is
-edited from Linux with `tools/uboot_env.py` (the stock `fw_setenv` cannot be
-used: the image's two-device `/etc/fw_env.config` puts it in a format
-U-Boot never writes).
+No serial console / USB-UART converter is needed. **On v2.7.0+ stock images
+the kernel enables `fw_setenv` support: copy the `.dtbo`, set the env,
+power-cycle - no image hosting and no rebuild required.** On older images
+(v2.6.x) the stock `fw_setenv` cannot write the env (the image's two-device
+`/etc/fw_env.config` puts it in a format U-Boot never writes); use
+`tools/uboot_env.py` instead (step 3).
 
 **1. Back up the stock settings** (used by the switch-back below):
 
@@ -144,19 +146,24 @@ stock on purpose. If a boot ever fails, the board fails over to that
 clean slot and boots normally; re-run these steps from there (or use the
 switch-back below to return to stock).
 
-**3. Select the 2.8" overlay in U-Boot.** On a fresh board no environment
-has been written yet, so the tool starts from the build's stock defaults.
-It writes all redundant env copies and verifies each write:
+**3. Select the 2.8" overlay in U-Boot.**
+
+*v2.7.0+ (kernel `fw_setenv` support):*
+
+```bash
+fw_setenv dtbo sl2619-coralboard-ws28-panel-overlay.dtbo
+fw_setenv preboot ''
+fw_printenv dtbo preboot    # verify: dtbo set, preboot empty
+```
+
+*Older images (v2.6.x):* `tools/uboot_env.py` writes all redundant env copies
+and verifies each write (on a fresh board no environment has been written yet,
+so it starts from the build's stock defaults):
 
 ```bash
 python3 tools/uboot_env.py --set dtbo=sl2619-coralboard-ws28-panel-overlay.dtbo
 python3 tools/uboot_env.py --set preboot=
-```
-
-Verify (`dtbo=...` set, `preboot=` empty):
-
-```bash
-python3 tools/uboot_env.py
+python3 tools/uboot_env.py   # verify: dtbo set, preboot empty
 ```
 
 **4. Power-cycle the board.** Expected: landscape desktop, `Set mode:
@@ -198,9 +205,12 @@ sees the white-balance-corrected frame (horizontally flipped).
 ### Switching back to the Waveshare 7" panel
 
 ```bash
-python3 tools/uboot_env.py --set dtbo= --set preboot=show_logo
+fw_setenv dtbo ''
+fw_setenv preboot show_logo
 cp /home/root/weston.ini.stock /etc/xdg/weston/weston.ini
 ```
+
+(Older images: `python3 tools/uboot_env.py --set dtbo= --set preboot=show_logo`.)
 
 then power-cycle. The 7" panel is the image default, so this returns the
 board to stock behavior.
