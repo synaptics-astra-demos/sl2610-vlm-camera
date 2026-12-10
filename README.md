@@ -109,7 +109,7 @@ adb shell "git clone --recursive https://github.com/synaptics-astra-demos/sl2610
 
 #### 3.2.4 Panel overlay (dtbo)
 
-The stock Astra image drives the Waveshare 7" panel. Provision the 2.8" DSI panel from Linux on the board - no serial console or USB-UART adapter needed:
+The stock Astra image does not recognize our panel. Provision our panel:
 
 **1. Back up the stock settings**:
 
