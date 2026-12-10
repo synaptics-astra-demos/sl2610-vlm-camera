@@ -183,7 +183,7 @@ Then power-cycle.
 
 ### 4.1 Scene description demo
 
-- The **viewfinder** shows the live camera feed on the 2.8" display.
+- The **viewfinder** shows the live camera feed.
 - Press the **capture button** to take a photo; the on-device model generates a scene description and renders it on the display. The next button press returns to the viewfinder.
 - Everything runs locally - the board needs no network connection at run time.
 - Headless: `run_cli.py --image <file>` describes an image without a display.
