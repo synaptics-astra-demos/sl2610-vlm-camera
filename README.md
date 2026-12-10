@@ -47,17 +47,17 @@ The image boots automatically (no serial console interaction needed). On first b
 
 **Prebuilt release image (recommended):** the demo application, Python environment, and models are already baked into the image, and the demo service starts automatically at boot. There is nothing to install - connect the hardware and power on (see [Hardware setup](#hardware-setup)).
 
-**Stock Astra SL image (without the demo):** the application lives in the image at `/home/root/sl2610-examples` and is started by `scene-description.service`. To reproduce the release image's demo setup on a stock image:
+**Stock Astra SL image (without the demo):** the application lives in the image at `/home/root/sl2610-vlm-camera` and is started by `scene-description.service`. To reproduce the release image's demo setup on a stock image:
 
 1. Copy (or `git clone`) this repository to the board's `/home/root`.
 2. Install the Python dependencies into a virtual environment (the `wheelhouse/` directory carries the pinned aarch64 wheels, including `torq-runtime` and `ml_dtypes`):
    ```sh
-   python3 -m venv /home/root/sl2610-examples/.venv
-   /home/root/sl2610-examples/.venv/bin/pip install --no-index \
-       --find-links /home/root/sl2610-examples/wheelhouse \
-       -r /home/root/sl2610-examples/requirements.txt
+   python3 -m venv /home/root/sl2610-vlm-camera/.venv
+   /home/root/sl2610-vlm-camera/.venv/bin/pip install --no-index \
+       --find-links /home/root/sl2610-vlm-camera/wheelhouse \
+       -r /home/root/sl2610-vlm-camera/requirements.txt
    ```
-3. Place the LFM2-VL-450M model set under `/home/root/sl2610-examples/models/` (the engine resolves it at `models/Synaptics/LiquidAI-LFM2-VL-450M/`).
+3. Place the LFM2-VL-450M model set under `/home/root/sl2610-vlm-camera/models/` (the engine resolves it at `models/Synaptics/LiquidAI-LFM2-VL-450M/`).
 4. Enable and start the demo service:
    ```sh
    systemctl enable --now scene-description.service

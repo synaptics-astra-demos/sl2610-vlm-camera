@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright (c) 2026 Synaptics Incorporated.
 
-"""Filesystem locations for sl2610-examples.
+"""Filesystem locations for the VLM camera demo repo.
 
-``MODELS_DIR`` is the sl2610 models directory. It is passed explicitly as
+``MODELS_DIR`` is the demo models directory (repo-root/models by default). It is passed explicitly as
 ``base_dir`` to the (parameterized) torq-examples download helpers so models land
 here rather than inside the ``torq_examples`` submodule.
 """
