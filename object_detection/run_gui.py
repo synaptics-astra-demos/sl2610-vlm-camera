@@ -40,6 +40,7 @@ from PyQt6.QtGui import QImage, QPixmap
 from app_utils.camera import Camera, CameraError, resolve_camera_device, rotate_frame
 from app_utils.npu import (build_runtime_flags, cleanup_npu_after_inference,
                            setup_npu_for_inference)
+import od_annotate
 from utils.inference import SimpleVMFBInferenceRunner
 from utils.object_detection.postprocess import VARIANTS
 from setup_models import download_od_models, od_model_dir
@@ -83,7 +84,7 @@ class Signals(QObject):
 
 class DetectionApp(QWidget):
     def __init__(self, camera, models_dir, variant, rotate=0, window_size=None,
-                 dsi=False, dsi_panel=None):
+                 dsi=False, dsi_panel=None, annotate_orient=None):
         super().__init__()
         self._window_size = window_size
         self._button = None
@@ -100,6 +101,7 @@ class DetectionApp(QWidget):
         self._last_frame = None
         self._last_annotated = None
         self._last_display = None
+        self.annotate_orient = annotate_orient or od_annotate.DEFAULT_ORIENT
         self._init_ui()
         self.signals.update_image.connect(self._show_image)
 
@@ -197,7 +199,10 @@ class DetectionApp(QWidget):
                         canvas = rotate_frame(cv2.flip(frame, 0), self.rotate)
                     else:
                         canvas = rotate_frame(frame, self.rotate)
-                    annotated, detections, _ms, log_str = self._process_fn(canvas)
+                    _ann, detections, _ms, log_str = self._process_fn(canvas)
+                    # upstream's annotated frame is discarded: its draw step puts
+                    # the boxes upside down on this mount; ours compensates
+                    annotated = od_annotate.annotate(canvas, detections, self.annotate_orient)
                     summary = log_str or "no objects"
                 self._last_annotated = annotated
                 self.signals.update_image.emit(annotated.copy())
@@ -286,6 +291,9 @@ def parse_args():
                         help="Rotate the camera feed (degrees clockwise, default: %(default)s)")
     parser.add_argument("--window-size", help="Window size as WxH, e.g. 640x480 "
                         "for the 2.8in DSI panel (default: orientation-specific size)")
+    parser.add_argument("--annotate-orient", choices=sorted(od_annotate._COMPENSATIONS),
+                        default=od_annotate.DEFAULT_ORIENT,
+                        help="box orientation compensation against the panel (default: %(default)s)")
     parser.add_argument("--display", choices=["ws-7-inch", "ws-2.8-inch"],
                         default="ws-2.8-inch",
                         help="target panel: 'ws-2.8-inch' Waveshare 2.8in DSI LCD "
@@ -339,7 +347,8 @@ def main():
 
     app = QApplication(sys.argv)
     window = DetectionApp(camera, models_dir, args.variant, args.rotate,
-                          window_size=window_size, dsi=dsi, dsi_panel=dsi_panel_inst)
+                          window_size=window_size, dsi=dsi, dsi_panel=dsi_panel_inst,
+                          annotate_orient=args.annotate_orient)
     window.show()
     sys.exit(app.exec())
 

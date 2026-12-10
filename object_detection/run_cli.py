@@ -20,6 +20,7 @@ import cv2
 from app_utils.camera import Camera, CameraError, resolve_camera_device, rotate_frame
 from app_utils.npu import (build_runtime_flags, cleanup_npu_after_inference,
                            setup_npu_for_inference)
+import od_annotate
 from utils.inference import SimpleVMFBInferenceRunner
 from utils.object_detection.postprocess import VARIANTS
 from setup_models import od_model_dir
@@ -64,6 +65,9 @@ def parse_args():
                         help="Rotate the camera frame (degrees clockwise, default: %(default)s)")
     parser.add_argument("--save-image", action="store_true",
                         help="Save the annotated frame to od_capture.jpg")
+    parser.add_argument("--annotate-orient", choices=sorted(od_annotate._COMPENSATIONS),
+                        default=od_annotate.DEFAULT_ORIENT,
+                        help="box orientation compensation (default: %(default)s)")
     parser.add_argument("--tda", choices=["cpu", "dmabuf"], default="cpu",
                         help="Allocator backing Torq device buffers (default: %(default)s); "
                              "dmabuf faults in XRAM with torq_runtime 2.3.0 + this vmfb")
@@ -111,7 +115,10 @@ def main():
     runner = SimpleVMFBInferenceRunner(str(model_path), runtime_flags=build_runtime_flags(args.tda))
     try:
         process_fn = make_process_fn(runner, labels, VARIANTS[args.variant])
-        annotated, detections, infer_ms, log_str = process_fn(frame)
+        _ann, detections, infer_ms, log_str = process_fn(frame)
+        # upstream's annotated frame is discarded: its draw step puts the boxes
+        # upside down on this mount; ours compensates (see od_annotate)
+        annotated = od_annotate.annotate(frame, detections, args.annotate_orient)
         print(f"Inference: {infer_ms:.1f} ms  ({log_str or 'no objects detected'})")
         for d in detections:
             bb = d["bounding_box"]
