@@ -1,0 +1,15 @@
+[Unit]
+Description=Load syna_drm after Waveshare DSI panel i2c probe
+After=systemd-modules-load.service
+Wants=systemd-modules-load.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# a wedged panel probe must never hold up the boot: cap the whole service,
+# and only load the driver when the panel i2c device actually showed up
+TimeoutStartSec=45
+ExecStart=/bin/sh -c 'ok=0; for i in $(seq 1 20); do [ -e /sys/bus/i2c/devices/3-0045/driver ] && ok=1 && break; sleep 0.5; done; [ $ok -eq 1 ] && modprobe syna_drm; exit 0'
+
+[Install]
+WantedBy=multi-user.target

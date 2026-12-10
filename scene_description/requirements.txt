@@ -1,0 +1,4 @@
+PyQt6
+tokenizers==0.23.1
+# vision encoder (LiquidAI-LFM2-VL-450M) runs on CPU via onnxruntime
+onnxruntime>=1.20

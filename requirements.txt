@@ -1,0 +1,21 @@
+# VLM camera demo dependencies (aarch64 / Python 3.12).
+# Every wheel is bundled in wheelhouse/ for offline installs:
+#   python3 -m venv .venv
+#   .venv/bin/pip install --no-index --find-links wheelhouse -r requirements.txt
+
+torq-runtime~=2.3.0
+numpy>2.0.0b1
+Pillow
+ml_dtypes>=0.4.0
+packaging
+
+# GUI, capture, tokenizer
+PyQt6>=6.0
+tokenizers==0.23.1
+opencv-python-headless
+
+# Model downloads (setup_demo.py)
+huggingface_hub==0.31.4
+hf_xet
+requests==2.33.1
+tqdm~=4.67.1
