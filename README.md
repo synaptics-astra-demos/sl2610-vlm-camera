@@ -34,9 +34,6 @@ how you can deploy an object detection model (YOLO26n) on the same camera.
 
 ## 2. Connecting the peripherals
 
-First time with the board? Start with the [Coralboard SL get-started
-guide](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started).
-
 **What you need:**
 
 - Synaptics Coralboard SL
