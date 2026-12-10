@@ -111,17 +111,14 @@ triggered by either the touch shutter or the button.
 
 The stock image drives a different panel. The steps below, run **on the
 board** from this directory, point the display pipeline at the 2.8" panel.
-No serial console / USB-UART converter is needed. **On v2.7.0+ stock images
-the kernel enables `fw_setenv` support: copy the `.dtbo`, set the env,
-power-cycle - no image hosting and no rebuild required.** On older images
-(v2.6.x) the stock `fw_setenv` cannot write the env (the image's two-device
-`/etc/fw_env.config` puts it in a format U-Boot never writes); use
-`tools/uboot_env.py` instead (step 3).
+No serial console / USB-UART converter is needed. The v2.7.0+ kernel enables
+`fw_setenv` support: copy the `.dtbo`, set the env, power-cycle - no image
+hosting and no rebuild required.
 
 **1. Back up the stock settings** (used by the switch-back below):
 
 ```bash
-python3 tools/uboot_env.py --backup /home/root/panel_env_backup.bin
+fw_printenv > /home/root/uboot_env.stock.txt
 cp /etc/xdg/weston/weston.ini /home/root/weston.ini.stock
 ```
 
@@ -148,22 +145,10 @@ switch-back below to return to stock).
 
 **3. Select the 2.8" overlay in U-Boot.**
 
-*v2.7.0+ (kernel `fw_setenv` support):*
-
 ```bash
 fw_setenv dtbo sl2619-coralboard-ws28-panel-overlay.dtbo
 fw_setenv preboot ''
 fw_printenv dtbo preboot    # verify: dtbo set, preboot empty
-```
-
-*Older images (v2.6.x):* `tools/uboot_env.py` writes all redundant env copies
-and verifies each write (on a fresh board no environment has been written yet,
-so it starts from the build's stock defaults):
-
-```bash
-python3 tools/uboot_env.py --set dtbo=sl2619-coralboard-ws28-panel-overlay.dtbo
-python3 tools/uboot_env.py --set preboot=
-python3 tools/uboot_env.py   # verify: dtbo set, preboot empty
 ```
 
 **4. Power-cycle the board.** Expected: landscape desktop, `Set mode:
@@ -210,7 +195,6 @@ fw_setenv preboot show_logo
 cp /home/root/weston.ini.stock /etc/xdg/weston/weston.ini
 ```
 
-(Older images: `python3 tools/uboot_env.py --set dtbo= --set preboot=show_logo`.)
 
 then power-cycle. The 7" panel is the image default, so this returns the
 board to stock behavior.

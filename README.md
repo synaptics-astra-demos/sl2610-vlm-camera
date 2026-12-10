@@ -77,19 +77,15 @@ dependencies, the image ships them (path A) or pip resolves them (path B).
 
 The stock Astra image drives the Waveshare 7" panel. To run this demo (or any
 app) on the 2.8" DSI panel from a stock image, provision the panel from Linux
-on the board - no serial console or USB-UART adapter needed. **On v2.7.0+
-stock images the kernel enables `fw_setenv` support, so the entire switch is
-copy the `.dtbo`, set the env, power-cycle - no image hosting and no rebuild
-required.** On older images (v2.6.x) the stock `fw_setenv` cannot write the
-env (the image's two-device `/etc/fw_env.config` puts it in a format U-Boot
-never writes); there, use `scene_description/tools/uboot_env.py` instead (step
-3).
+on the board - no serial console or USB-UART adapter needed. The v2.7.0+
+kernel enables `fw_setenv` support, so the entire switch is copy the `.dtbo`,
+set the env, power-cycle - no image hosting and no rebuild required.
 
 **1. Back up the stock settings** (needed by the switch-back below):
 
 ```sh
 cd /home/root/sl2610-vlm-camera/scene_description
-python3 tools/uboot_env.py --backup /home/root/panel_env_backup.bin
+fw_printenv > /home/root/uboot_env.stock.txt
 cp /etc/xdg/weston/weston.ini /home/root/weston.ini.stock
 ```
 
@@ -111,22 +107,10 @@ purpose, so a failed boot fails over to a clean slot.
 
 **3. Select the 2.8" overlay in U-Boot.**
 
-*v2.7.0+ (kernel `fw_setenv` support):*
-
 ```sh
 fw_setenv dtbo sl2619-coralboard-ws28-panel-overlay.dtbo
 fw_setenv preboot ''
 fw_printenv dtbo preboot    # verify: dtbo set, preboot empty
-```
-
-*Older images (v2.6.x):* `tools/uboot_env.py` writes all redundant env copies
-and verifies each write (on a fresh board no environment has been written yet,
-so it starts from the build's stock defaults):
-
-```sh
-python3 tools/uboot_env.py --set dtbo=sl2619-coralboard-ws28-panel-overlay.dtbo
-python3 tools/uboot_env.py --set preboot=
-python3 tools/uboot_env.py   # verify: dtbo set, preboot empty
 ```
 
 **4. Power-cycle the board.** Expected: landscape desktop and `Set mode:
@@ -153,7 +137,6 @@ fw_setenv preboot show_logo
 cp /home/root/weston.ini.stock /etc/xdg/weston/weston.ini
 ```
 
-(Older images: `python3 tools/uboot_env.py --set dtbo= --set preboot=show_logo`.)
 
 then power-cycle. The 7" panel is the image default, so this returns the board
 to stock behavior.
