@@ -42,10 +42,21 @@ from app_utils.npu import (build_runtime_flags, cleanup_npu_after_inference,
                            setup_npu_for_inference)
 from inference import SimpleVMFBInferenceRunner
 from setup_models import download_od_models, od_model_dir
-from utils.object_detection.postprocess import VARIANTS, postprocess
-from utils.object_detection.draw import annotate_frame
-from utils.preprocess import preprocess_frame_cv
-from utils.vision import dequantize_out
+
+import importlib.util as _ilu
+
+def _load_upstream_infer_video():
+    """Load torq-examples' object_detection infer_video by path (script dir, not a
+    regular package) and take its make_process_fn API: frame -> annotated+detections.
+    """
+    path = _REPO_ROOT / "torq-examples" / "object_detection" / "src" / "infer_video.py"
+    spec = _ilu.spec_from_file_location("torq_od_infer_video", path)
+    mod = _ilu.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.make_process_fn
+
+
+make_process_fn = _load_upstream_infer_video()
 
 ORIENTATION = "portrait"  # or "landscape"
 if ORIENTATION == "portrait":
@@ -83,6 +94,7 @@ class DetectionApp(QWidget):
         self.signals = Signals()
         self._running = True
         self._runner = None
+        self._process_fn = None
         self._lock = threading.Lock()  # the NPU is single-flow: one inference at a time
         self._last_frame = None
         self._last_annotated = None
@@ -150,6 +162,9 @@ class DetectionApp(QWidget):
                 # + this vmfb (see run_cli.py --tda)
                 flags = build_runtime_flags("cpu")
                 self._runner = SimpleVMFBInferenceRunner(str(model), runtime_flags=flags)
+                from utils.object_detection.postprocess import VARIANTS
+                self._process_fn = make_process_fn(
+                    self._runner, self._labels(), VARIANTS[self.variant])
                 if self._dsi:
                     import dsi_camera
                     dsi_camera.log("model: ready")
@@ -168,33 +183,22 @@ class DetectionApp(QWidget):
 
     def _detect_loop(self):
         interval = 1.0 / DETECT_FPS
-        labels = self._labels()
-        variant = VARIANTS[self.variant]
         while self._running:
             frame = self._last_frame
             if frame is None:
                 time.sleep(0.05)
                 continue
             try:
-                runner = self._ensure_runner()
-                input_data, pad_info, orig_shape = preprocess_frame_cv(frame)
+                self._ensure_runner()
                 with self._lock:
-                    raw_out = runner.infer(input_data)
-                outputs = dequantize_out(raw_out, variant["out_scale"],
-                                         variant["out_zp"], int8=True)
-                results = postprocess(outputs, orig_shape, pad_info, labels)
-                # this camera mount: flip(0) is the upright view (same as the
-                # scene demo's viewfinder), then the requested rotation
-                if self._dsi:
-                    canvas = rotate_frame(cv2.flip(frame, 0), self.rotate)
-                else:
-                    canvas = rotate_frame(frame, self.rotate)
-                if results:
-                    annotated, _ = annotate_frame(canvas, results)
-                    summary = ", ".join(f"{lbl} {conf:.2f}" for lbl, conf, _ in results[:3])
-                else:
-                    annotated = canvas
-                    summary = "no objects"
+                    # this camera mount: flip(0) is the upright view (same as the
+                    # scene demo's viewfinder), then the requested rotation
+                    if self._dsi:
+                        canvas = rotate_frame(cv2.flip(frame, 0), self.rotate)
+                    else:
+                        canvas = rotate_frame(frame, self.rotate)
+                    annotated, detections, _ms, log_str = self._process_fn(canvas)
+                    summary = log_str or "no objects"
                 self._last_annotated = annotated
                 self.signals.update_image.emit(annotated.copy())
                 self.signals.update_status.emit(summary)

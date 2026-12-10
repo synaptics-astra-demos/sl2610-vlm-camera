@@ -22,10 +22,21 @@ from app_utils.npu import (build_runtime_flags, cleanup_npu_after_inference,
                            setup_npu_for_inference)
 from inference import SimpleVMFBInferenceRunner
 from setup_models import od_model_dir
-from utils.object_detection.postprocess import VARIANTS, postprocess
-from utils.object_detection.draw import annotate_frame
-from utils.preprocess import preprocess_frame_cv, preprocess_image
-from utils.vision import dequantize_out
+
+import importlib.util as _ilu
+
+def _load_upstream_infer_video():
+    """Load torq-examples' object_detection infer_video by path (script dir, not a
+    regular package) and take its make_process_fn API: frame -> annotated+detections.
+    """
+    path = _REPO_ROOT / "torq-examples" / "object_detection" / "src" / "infer_video.py"
+    spec = _ilu.spec_from_file_location("torq_od_infer_video", path)
+    mod = _ilu.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.make_process_fn
+
+
+make_process_fn = _load_upstream_infer_video()
 
 CAMERA_WIDTH, CAMERA_HEIGHT, CAMERA_FPS = 640, 480, 30  # explicit size: unconstrained,
                                                         # the ISP camera negotiates 4K and fails
@@ -78,12 +89,10 @@ def main():
     labels = load_labels(args.labels or (models_dir / "labels.json"))
 
     if args.image:
-        try:
-            input_data, pad_info, orig_shape = preprocess_image(args.image)
-        except Exception as exc:
-            print(exc)
-            sys.exit(1)
         frame = cv2.imread(args.image)
+        if frame is None:
+            print(f"ERROR: cannot read image {args.image}")
+            sys.exit(1)
     else:
         try:
             device = resolve_camera_device(args.camera_device or "auto")
@@ -96,22 +105,19 @@ def main():
             print("ERROR: camera read failed")
             sys.exit(1)
         frame = rotate_frame(frame, args.rotate)
-        input_data, pad_info, orig_shape = preprocess_frame_cv(frame)
 
     setup_npu_for_inference()
     runner = SimpleVMFBInferenceRunner(str(model_path), runtime_flags=build_runtime_flags(args.tda))
     try:
-        raw_out = runner.infer(input_data)
-        print(f"Inference: {runner.infer_time_ms:.1f} ms")
-        variant = VARIANTS[args.variant]
-        outputs = dequantize_out(raw_out, variant["out_scale"], variant["out_zp"], int8=True)
-        results = postprocess(outputs, orig_shape, pad_info, labels)
-        if not results:
-            print("No objects detected.")
-        for label, conf, box in results:
-            print(f"  {label:<15} Conf: {conf:.4f}  Box: {box.astype(int)}")
+        from utils.object_detection.postprocess import VARIANTS
+        process_fn = make_process_fn(runner, labels, VARIANTS[args.variant])
+        annotated, detections, infer_ms, log_str = process_fn(frame)
+        print(f"Inference: {infer_ms:.1f} ms  ({log_str or 'no objects detected'})")
+        for d in detections:
+            bb = d["bounding_box"]
+            print(f"  {d['label']:<15} Conf: {d['confidence']:.4f}  "
+                  f"Box: [{bb['origin']['x']} {bb['origin']['y']} {bb['size']['x']} {bb['size']['y']}]")
         if args.save_image:
-            annotated, _ = annotate_frame(frame, results)
             cv2.imwrite(SAVE_PATH, annotated)
             print(f"Annotated image saved to {os.path.abspath(SAVE_PATH)}")
     finally:
