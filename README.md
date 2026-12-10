@@ -48,8 +48,7 @@ how you can deploy an object detection model (YOLO26n) on the same camera.
 
 ### 3.1 Pre-built image
 
-1. Download the latest image from [Releases](../../releases). To prepare the
-   image for the SD card, see the [get-started guide](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#2-prepare-the-image-for-the-sd-card).
+1. Download the latest image from [Releases](../../releases).
 2. Insert the micro SD card into your computer (with an adapter if needed).
 3. Open Balena Etcher:
    - **Flash from file** -> select the downloaded image (Etcher flashes the
