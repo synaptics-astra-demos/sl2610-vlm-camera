@@ -129,7 +129,6 @@ cp overlay/sl2619-coralboard-ws28-panel-overlay.dtbo /boot/
 cp display/weston.ini /etc/xdg/weston/
 ```
 
-**Do not touch the `syna_drm` driver** - no modules-load edits, no late-load
 service. The framebuffer is created by the driver's early probe inside the
 fastlogo handoff window; delaying or blacklisting it blanks the panel until a
 power-cycle. (An earlier revision of these instructions recommended a
@@ -138,7 +137,6 @@ late-load service - a failed experiment, removed here.)
 The same procedure, from a clean checkout, is in the root README under
 "Getting the 2.8\" display and demo working on a stock image".
 
-Only the currently booted slot is modified - the other A/B slot is left
 stock on purpose. If a boot ever fails, the board fails over to that
 clean slot and boots normally; re-run these steps from there (or use the
 switch-back below to return to stock).
@@ -156,7 +154,6 @@ fw_printenv dtbo preboot    # verify: dtbo set, preboot empty
 
 The `.dtbo` is the dtc-compiled form of
 `overlay/sl2619-coralboard-ws28-panel-overlay.dtso` (board-verified).
-
 
 ### Run the app
 
@@ -195,10 +192,8 @@ fw_setenv preboot show_logo
 cp /home/root/weston.ini.stock /etc/xdg/weston/weston.ini
 ```
 
-
 then power-cycle. The 7" panel is the image default, so this returns the
 board to stock behavior.
-
 
 ## Run without a display
 

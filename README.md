@@ -125,10 +125,6 @@ adb shell "cp /home/root/sl2610-vlm-camera/scene_description/overlay/sl2619-cora
 adb shell "cp /home/root/sl2610-vlm-camera/scene_description/display/weston.ini /etc/xdg/weston/"
 ```
 
-**Do not touch the `syna_drm` driver** - no modules-load edits, no late-load service. The framebuffer is created by the driver's early probe inside the fastlogo handoff window; delaying or blacklisting it blanks the panel until a power-cycle. (An earlier revision of these instructions recommended a late-load service - a failed experiment, removed here.)
-
-Only the currently booted A/B slot is modified; the other slot stays stock on purpose, so a failed boot fails over to a clean slot.
-
 **3. Select the 2.8" overlay in U-Boot:**
 
 ```sh
