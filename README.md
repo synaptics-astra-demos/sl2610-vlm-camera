@@ -189,6 +189,15 @@ Then power-cycle.
 - Everything runs locally - the board needs no network connection at run time.
 - Headless: `run_cli.py --image <file>` describes an image without a display.
 
+**Software flow** - what runs where:
+
+- **Entry** - `run_gui.py::main()`: on the 2.8" panel it sets `QT_QPA_PLATFORM=offscreen` (Qt is logic only), creates the raw-framebuffer panel writer (`dsi_panel.DsiPanel`), resolves the camera, raises the NPU clocks, and starts `CameraApp`. The unit in `display/scene_description_dsi.service` launches exactly this command at boot.
+- **Viewfinder** - `CameraApp._preview_loop()`: on the DSI path each frame comes from `dsi_camera.DsiCamera.read()` (white-balance-corrected, with the dead-stream/reopen policy), gets oriented, and goes to the panel via `DsiPanel.show_frame()`; the desktop path streams `app_utils.camera.Camera` frames into a Qt label instead.
+- **Capture** - the physical button (`button.py`, GPIO `gpiochip5:10`) or the on-screen shutter calls `_on_capture()`, which freezes the current frame and, on the panel, dims it behind a progress bar (`dsi_ui.draw_bar`).
+- **Caption** - `_describe_then_resume()`: center-crops the frozen frame to a square, resizes to 256x256, runs the vision encoder (`LFM2VL.encode_image()`), then streams the caption token by token (`LFM2VL.infer_stream(prompt)`), redrawing each chunk on the frozen photo with `dsi_ui.draw_caption()`. The engine (`torq-examples/LiquidAI/LiquidAI-LFM2-VL-450M`) wraps the W8 VMFB model set on the NPU.
+- **Prompt** - `prompt.txt` holds the instruction sent with every capture ("Describe the image in one sentence:"); the service passes it via `--prompt`, and `run_gui.py` accepts either a literal string or a path.
+- **Model setup** - `setup_demo.py` downloads the LFM2-VL-450M VMFB set into `models/Synaptics/LiquidAI-LFM2-VL-450M/`.
+
 ### 4.2 Object detection demo (YOLO26n)
 
 The sibling demo in `object_detection/` runs live object detection on the camera feed:
