@@ -15,8 +15,8 @@ A reference design for an AI-powered camera built on the **Synaptics Coralboard 
      - 3.2.2 [File structure](#322-file-structure)
      - 3.2.3 [Cloning the repo](#323-cloning-the-repo)
      - 3.2.4 [Panel overlay (dtbo)](#324-panel-overlay-dtbo)
-     - 3.2.5 [Installing the demo](#325-installing-the-demo)
-     - 3.2.6 [Starting the demo](#326-starting-the-demo)
+     - 3.2.5 [Installing packages and models](#325-installing-packages-and-models)
+     - 3.2.6 [Creating the service (auto-start)](#326-creating-the-service-auto-start)
      - 3.2.7 [Switching back to the 7" panel](#327-switching-back-to-the-7-panel-stock)
 4. [User guide](#4-user-guide)
    - 4.1 [Scene description demo](#41-scene-description-demo)
@@ -68,17 +68,28 @@ The image boots automatically (no serial console interaction needed). On first b
 
 #### 3.2.1 Intro
 
-This path starts from a **stock Astra SL image** (no demo baked in) and provisions everything on the board: the 2.8" panel, the demo application, and its Python environment. It assumes an internet connection - see [connect to a network (recommended)](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#5-connect-to-a-network-recommended)
-(or the [Coral SL2610 getting-started guide, step 5](https://developers.google.com/coral/products/SL2610-get-started#5_connect_to_a_network_recommended)).
+This path starts from a stock Astra SL image. This assumes you already have
+the stock image and are familiar with Coral. If you're brand new to Coral, we
+recommend you read the [Getting started](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started) guide before following
+these instructions.
 
-The panel switch alone needs no image hosting and no rebuild: the v2.7.0+ kernel enables `fw_setenv` support, so pointing the stock image at the 2.8" panel is copy the `.dtbo`, set the env, power-cycle ([3.2.4](#324-panel-overlay-dtbo)).
+There are 4 steps to run the demo on a stock Coralboard:
+
+1. [Clone the repo](#323-cloning-the-repo)
+2. [Set up the panel](#324-panel-overlay-dtbo)
+3. [Install packages and download the models](#325-installing-packages-and-models)
+4. [Create a service that runs the demo automatically on startup](#326-creating-the-service-auto-start)
+
+The panel switch alone needs no image hosting and no rebuild: the v2.7.0+
+kernel enables `fw_setenv` support, so pointing the stock image at the 2.8"
+panel is copy the `.dtbo`, set the env, power-cycle ([3.2.4](#324-panel-overlay-dtbo)).
 
 #### 3.2.2 File structure
 
 | Path | Description |
 | --- | --- |
 | `README.md` | This file |
-| `requirements.txt` | Python dependencies for the demo (pre-installed in the image venv, or pip-installed from scratch - see [3.2.5](#325-installing-the-demo)) |
+| `requirements.txt` | Python dependencies for the demo (pre-installed in the image venv, or pip-installed from scratch - see [3.2.5](#325-installing-packages-and-models)) |
 | `scene_description/` | The demo application: `run_gui.py` (viewfinder, capture button flow, caption rendering on the 2.8" DSI panel), `run_cli.py` (headless runner), camera/display/button drivers, `setup_demo.py` (model download), `display/` (systemd units + weston config), `overlay/` (panel device-tree overlay for stock images) |
 | `object_detection/` | Sibling demo: live YOLO26n object detection on the camera feed (bounding boxes on the 2.8" DSI panel or a Qt window), `run_cli.py` one-shot runner, `setup_models.py` (model download from `Synaptics/yolov26n_od`), `CUSTOM_APPS.md` (custom-app guide: what the image holds at boot, how to take it over, how to package your own service) |
 | `app_utils/` | Shared helpers used by the demo: camera, display, NPU setup, model paths, dependency checking |
@@ -135,9 +146,9 @@ fw_printenv dtbo preboot    # verify: dtbo set, preboot empty
 
 **4. Power-cycle the board.** Expected: landscape desktop and `Set mode: 480x640` in dmesg. The `.dtbo` is the dtc-compiled form of `overlay/sl2619-coralboard-ws28-panel-overlay.dtso` (board-verified).
 
-#### 3.2.5 Installing the demo
+#### 3.2.5 Installing packages and models
 
-This step assumes an internet connection (see [connect to a network](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#5-connect-to-a-network-recommended)).
+This step assumes an internet connection (see [connect to a network](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#5-connect-to-a-network-recommended), or the [Coral SL2610 getting-started guide, step 5](https://developers.google.com/coral/products/SL2610-get-started#5_connect_to_a_network_recommended)).
 Install the Python dependencies into a virtual environment (the pinned wheels live in the image build, not in this repo; from scratch, pip resolves them):
 
 ```sh
@@ -152,7 +163,7 @@ cd /home/root/sl2610-vlm-camera/scene_description
 python3 setup_demo.py
 ```
 
-#### 3.2.6 Starting the demo
+#### 3.2.6 Creating the service (auto-start)
 
 Enable the demo service:
 
