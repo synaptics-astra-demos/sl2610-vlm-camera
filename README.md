@@ -178,7 +178,7 @@ adb shell "fw_setenv preboot show_logo"
 adb shell "cp /home/root/weston.ini.stock /etc/xdg/weston/weston.ini"
 ```
 
-then power-cycle. The 7" panel is the image default, so this returns the board to stock behavior.
+Then power-cycle.
 
 ## 4. User guide
 
