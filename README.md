@@ -97,21 +97,15 @@ panel is copy the `.dtbo`, set the env, power-cycle ([3.2.4](#324-panel-overlay-
 
 #### 3.2.3 Cloning the repo
 
-Get this repository onto the board (via `git`, `adb push`, or a USB stick) at:
-
-```
-/home/root/sl2610-vlm-camera
-```
-
-To get files onto (or shell access to) the board, see [open a terminal and
-log in](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#4-open-a-terminal-and-log-in).
-The demo code imports from the `torq-examples` submodule, so a plain clone needs:
+With the board connected over `adb` (for terminal access, see [open a
+terminal and log in](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#4-open-a-terminal-and-log-in)),
+clone the repository straight onto the board:
 
 ```sh
-git submodule update --init --recursive
+adb shell "git clone --recursive https://github.com/synaptics-astra-demos/sl2610-vlm-camera.git /home/root/sl2610-vlm-camera"
 ```
 
-(or clone with `git clone --recursive` in the first place).
+`--recursive` pulls the `torq-examples` submodule the demo code imports from.
 
 #### 3.2.4 Panel overlay (dtbo)
 
@@ -120,16 +114,15 @@ The stock Astra image drives the Waveshare 7" panel. Provision the 2.8" DSI pane
 **1. Back up the stock settings** (needed by the switch-back in [3.2.7](#327-switching-back-to-the-7-panel-stock)):
 
 ```sh
-cd /home/root/sl2610-vlm-camera/scene_description
-fw_printenv > /home/root/uboot_env_stock.txt
-cp /etc/xdg/weston/weston.ini /home/root/weston.ini.stock
+adb shell "fw_printenv > /home/root/uboot_env_stock.txt"
+adb shell "cp /etc/xdg/weston/weston.ini /home/root/weston.ini.stock"
 ```
 
 **2. Install the panel files:**
 
 ```sh
-cp overlay/sl2619-coralboard-ws28-panel-overlay.dtbo /boot/
-cp display/weston.ini /etc/xdg/weston/
+adb shell "cp /home/root/sl2610-vlm-camera/scene_description/overlay/sl2619-coralboard-ws28-panel-overlay.dtbo /boot/"
+adb shell "cp /home/root/sl2610-vlm-camera/scene_description/display/weston.ini /etc/xdg/weston/"
 ```
 
 **Do not touch the `syna_drm` driver** - no modules-load edits, no late-load service. The framebuffer is created by the driver's early probe inside the fastlogo handoff window; delaying or blacklisting it blanks the panel until a power-cycle. (An earlier revision of these instructions recommended a late-load service - a failed experiment, removed here.)
@@ -139,9 +132,9 @@ Only the currently booted A/B slot is modified; the other slot stays stock on pu
 **3. Select the 2.8" overlay in U-Boot:**
 
 ```sh
-fw_setenv dtbo sl2619-coralboard-ws28-panel-overlay.dtbo
-fw_setenv preboot ''
-fw_printenv dtbo preboot    # verify: dtbo set, preboot empty
+adb shell "fw_setenv dtbo sl2619-coralboard-ws28-panel-overlay.dtbo"
+adb shell "fw_setenv preboot ''"
+adb shell "fw_printenv dtbo preboot"    # verify: dtbo set, preboot empty
 ```
 
 **4. Power-cycle the board.** Expected: landscape desktop and `Set mode: 480x640` in dmesg. The `.dtbo` is the dtc-compiled form of `overlay/sl2619-coralboard-ws28-panel-overlay.dtso` (board-verified).
@@ -152,15 +145,14 @@ This step assumes an internet connection (see [connect to a network](https://dev
 Install the Python dependencies into a virtual environment (the pinned wheels live in the image build, not in this repo; from scratch, pip resolves them):
 
 ```sh
-python3 -m venv /home/root/sl2610-vlm-camera/.venv
-/home/root/sl2610-vlm-camera/.venv/bin/pip install -r /home/root/sl2610-vlm-camera/requirements.txt
+adb shell "python3 -m venv /home/root/sl2610-vlm-camera/.venv"
+adb shell "/home/root/sl2610-vlm-camera/.venv/bin/pip install -r /home/root/sl2610-vlm-camera/requirements.txt"
 ```
 
 Fetch the model set (lands under `models/Synaptics/LiquidAI-LFM2-VL-450M/`):
 
 ```sh
-cd /home/root/sl2610-vlm-camera/scene_description
-python3 setup_demo.py
+adb shell "cd /home/root/sl2610-vlm-camera/scene_description && python3 setup_demo.py"
 ```
 
 #### 3.2.6 Creating the service (auto-start)
@@ -168,15 +160,14 @@ python3 setup_demo.py
 Enable the demo service:
 
 ```sh
-systemctl enable --now scene-description.service
+adb shell "systemctl enable --now scene-description.service"
 ```
 
 Or run it by hand (the 2.8" path renders straight to the panel framebuffer, no compositor, so stop the desktop first; only one process at a time may drive the panel, the camera or the NPU):
 
 ```sh
-systemctl stop weston
-cd /home/root/sl2610-vlm-camera/scene_description
-/home/root/sl2610-vlm-camera/.venv/bin/python run_gui.py --display ws-2.8-inch --prompt prompt.txt
+adb shell "systemctl stop weston"
+adb shell "cd /home/root/sl2610-vlm-camera/scene_description && /home/root/sl2610-vlm-camera/.venv/bin/python run_gui.py --display ws-2.8-inch --prompt prompt.txt"
 ```
 
 The physical capture button (Coralboard GPIO `gpiochip5:10`) is wired automatically - no flag needed.
@@ -184,9 +175,9 @@ The physical capture button (Coralboard GPIO `gpiochip5:10`) is wired automatica
 #### 3.2.7 Switching back to the 7" panel (stock)
 
 ```sh
-fw_setenv dtbo ''
-fw_setenv preboot show_logo
-cp /home/root/weston.ini.stock /etc/xdg/weston/weston.ini
+adb shell "fw_setenv dtbo ''"
+adb shell "fw_setenv preboot show_logo"
+adb shell "cp /home/root/weston.ini.stock /etc/xdg/weston/weston.ini"
 ```
 
 then power-cycle. The 7" panel is the image default, so this returns the board to stock behavior.
@@ -205,9 +196,8 @@ then power-cycle. The 7" panel is the image default, so this returns the board t
 The sibling demo in `object_detection/` runs live object detection on the camera feed:
 
 ```sh
-cd /home/root/sl2610-vlm-camera/object_detection
-/home/root/sl2610-vlm-camera/.venv/bin/python setup_models.py   # one-time, ~3 MB
-/home/root/sl2610-vlm-camera/.venv/bin/python run_gui.py --display ws-2.8-inch
+adb shell "cd /home/root/sl2610-vlm-camera/object_detection && /home/root/sl2610-vlm-camera/.venv/bin/python setup_models.py"
+adb shell "cd /home/root/sl2610-vlm-camera/object_detection && /home/root/sl2610-vlm-camera/.venv/bin/python run_gui.py --display ws-2.8-inch"
 # or one-shot: run_cli.py --image <file> [--save-image]
 ```
 
