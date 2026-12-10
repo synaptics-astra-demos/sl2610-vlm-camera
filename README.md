@@ -73,6 +73,75 @@ connection. The application lives at `/home/root/sl2610-vlm-camera` and is start
 The pinned wheels themselves live in the image build, not in this repo: the repo declares
 dependencies, the image ships them (path A) or pip resolves them (path B).
 
+## Getting the 2.8" display and demo working on a stock image
+
+The stock Astra image drives the Waveshare 7" panel. To run this demo (or any
+app) on the 2.8" DSI panel from a stock image, provision the panel from Linux
+on the board - no serial console or USB-UART adapter needed. The U-Boot
+environment is edited with `scene_description/tools/uboot_env.py` (the stock
+`fw_setenv` cannot be used: the image's two-device `/etc/fw_env.config` puts
+it in a format U-Boot never writes).
+
+**1. Back up the stock settings** (needed by the switch-back below):
+
+```sh
+cd /home/root/sl2610-vlm-camera/scene_description
+python3 tools/uboot_env.py --backup /home/root/panel_env_backup.bin
+cp /etc/xdg/weston/weston.ini /home/root/weston.ini.stock
+```
+
+**2. Install the panel files:**
+
+```sh
+cp overlay/sl2619-coralboard-ws28-panel-overlay.dtbo /boot/
+cp display/weston.ini /etc/xdg/weston/
+```
+
+**Do not touch the `syna_drm` driver** - no modules-load edits, no late-load
+service. The framebuffer is created by the driver's early probe inside the
+fastlogo handoff window; delaying or blacklisting it blanks the panel until a
+power-cycle. (An earlier revision of these instructions recommended a
+late-load service - a failed experiment, removed here.)
+
+Only the currently booted A/B slot is modified; the other slot stays stock on
+purpose, so a failed boot fails over to a clean slot.
+
+**3. Select the 2.8" overlay in U-Boot.** On a fresh board no environment has
+been written yet, so the tool starts from the build's stock defaults. It
+writes all redundant env copies and verifies each write:
+
+```sh
+python3 tools/uboot_env.py --set dtbo=sl2619-coralboard-ws28-panel-overlay.dtbo
+python3 tools/uboot_env.py --set preboot=
+python3 tools/uboot_env.py   # verify: dtbo set, preboot empty
+```
+
+**4. Power-cycle the board.** Expected: landscape desktop and `Set mode:
+480x640` in dmesg. The `.dtbo` is the dtc-compiled form of
+`overlay/sl2619-coralboard-ws28-panel-overlay.dtso` (board-verified).
+
+**5. Run the demo** (app + venv per [Setting up the demo](#setting-up-the-demo)):
+
+```sh
+systemctl stop weston
+python3 run_gui.py --display ws-2.8-inch --prompt prompt.txt
+```
+
+The 2.8" path renders straight to the panel framebuffer (no compositor), so
+only one process at a time may drive the panel, the camera or the NPU. The
+physical capture button (Coralboard GPIO `gpiochip5:10`) is wired
+automatically - no flag needed.
+
+### Switching back to the 7" panel (stock)
+
+```sh
+python3 tools/uboot_env.py --set dtbo= --set preboot=show_logo
+cp /home/root/weston.ini.stock /etc/xdg/weston/weston.ini
+```
+
+then power-cycle. The 7" panel is the image default, so this returns the board
+to stock behavior.
+
 ## Repository contents
 
 | Path | Description |
