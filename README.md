@@ -17,7 +17,7 @@ A reference design for an AI-powered camera built on the **Synaptics Coralboard 
      - 3.2.4 [Panel overlay (dtbo)](#324-panel-overlay-dtbo)
      - 3.2.5 [Installing packages and models](#325-installing-packages-and-models)
      - 3.2.6 [Creating the service (auto-start)](#326-creating-the-service-auto-start)
-     - 3.2.7 [Switching back to the 7" panel](#327-switching-back-to-the-7-panel-stock)
+     - 3.2.7 [Reverting our changes](#327-reverting-our-changes)
 4. [User guide](#4-user-guide)
    - 4.1 [Scene description demo](#41-scene-description-demo)
    - 4.2 [Object detection demo (YOLO26n)](#42-object-detection-demo-yolo26n)
@@ -170,7 +170,7 @@ adb shell "cd /home/root/sl2610-vlm-camera/scene_description && /home/root/sl261
 
 The physical capture button (Coralboard GPIO `gpiochip5:10`) is wired automatically - no flag needed.
 
-#### 3.2.7 Switching back to the 7" panel (stock)
+#### 3.2.7 Reverting our changes
 
 ```sh
 adb shell "fw_setenv dtbo ''"
