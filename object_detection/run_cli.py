@@ -20,7 +20,7 @@ import cv2
 from app_utils.camera import Camera, CameraError, resolve_camera_device, rotate_frame
 from app_utils.npu import (build_runtime_flags, cleanup_npu_after_inference,
                            setup_npu_for_inference)
-from inference import SimpleVMFBInferenceRunner
+from utils.inference import SimpleVMFBInferenceRunner
 from setup_models import od_model_dir
 
 import importlib.util as _ilu
