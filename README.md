@@ -51,13 +51,14 @@ how you can deploy an object detection model (YOLO26n) on the same camera.
 1. Download the latest image from [Releases](../../releases).
 2. Insert the micro SD card into your computer (with an adapter if needed).
 3. Open Balena Etcher:
-   - **Flash from file** -> select the downloaded image (Etcher flashes the
-     `.wic.zip` download directly - no unzipping needed).
+   - **Flash from file** -> select the downloaded image.
    - **Select target** -> your micro SD card.
    - **Flash!** and wait for validation to complete.
 4. Insert the card into the Coralboard SL and power on.
 
-The image boots automatically (no serial console interaction needed). On first boot the demo preloads the NPU models; the viewfinder appears on the display after roughly 20-30 seconds. Everything - application, Python environment, models - is baked in; the demo service starts at boot. There is nothing to install.
+More information about flashing can be found [here](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#2-prepare-the-image-for-the-sd-card).
+
+The image boots automatically. On first boot the demo preloads the NPU models; the viewfinder appears on the display after roughly 20-30 seconds. Everything - application, Python environment, models - is baked in; the demo service starts at boot. There is nothing to install.
 
 ### 3.2 From scratch
 
