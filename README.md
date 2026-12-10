@@ -8,7 +8,7 @@ A reference design for an AI-powered camera built on the **Synaptics Coralboard 
 
 1. [Intro](#1-intro)
 2. [Connecting the peripherals](#2-connecting-the-peripherals)
-3. [Getting the demo running](#3-getting-the-demo-running)
+3. [Running the demo](#3-running-the-demo)
    - 3.1 [Pre-built image](#31-pre-built-image)
    - 3.2 [From scratch](#32-from-scratch)
      - 3.2.1 [Intro](#321-intro)
@@ -45,7 +45,7 @@ The demo captures a photo with the camera module, runs the LiquidAI **LFM2-VL-45
 2. Insert the micro SD card (flashed in [3.1](#31-pre-built-image), or carrying a stock image for [3.2](#32-from-scratch)) into the board.
 3. Connect USB-C power. On the prebuilt image the board boots straight into the demo - no login or serial console is required.
 
-## 3. Getting the demo running
+## 3. Running the demo
 
 ### 3.1 Pre-built image
 
