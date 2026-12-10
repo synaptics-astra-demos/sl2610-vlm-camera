@@ -41,8 +41,8 @@ how you can deploy an object detection model (YOLO26n) on the same camera.
 
 **Setup:**
 
-1. Connect the 2.8" DSI display ([how to attach the MIPI DSI display](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/user-guide#attach-mipi-dsi-display-optional)) and the camera module to the Coralboard SL as described in the kit documentation. Pinouts and GPIO details are in the [datasheet](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/datasheet).
-2. Connect USB-C power. On the prebuilt image the board boots straight into the demo - no login or serial console is required.
+1. Connect the camera module to the Coralboard SL as described in the kit documentation.
+2. Connect the 2.8" DSI display ([how to attach the MIPI DSI display](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/user-guide#attach-mipi-dsi-display-optional)) as described in the kit documentation. Pinouts and GPIO details are in the [datasheet](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/datasheet).
 
 ## 3. Running the demo
 
