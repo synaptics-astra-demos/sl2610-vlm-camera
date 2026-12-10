@@ -12,7 +12,7 @@ annotate) follows the `object_detection` example in
 the shared math/preprocess/annotation helpers are vendored under
 `torq-examples/utils/` (submodule, including `utils/object_detection/`), and the
 inference runner is a thin direct wrapper over `torq.runtime.VMFBInferenceRunner`
-(`od_runner.py`).
+(torq-examples' `SimpleVMFBInferenceRunner`).
 
 Building your own application on this image instead of running this one?
 See [CUSTOM_APPS.md](CUSTOM_APPS.md): what the shipped image holds at boot, how
@@ -57,7 +57,6 @@ object_detection/
 ├── run_cli.py        one-shot detection (camera frame or image)
 ├── run_gui.py        live annotated viewfinder (DSI panel or Qt window)
 ├── setup_models.py   model download from Hugging Face
-├── od_runner.py      thin VMFB inference runner (single-output models)
 ├── dsi_panel.py      raw-framebuffer DSI panel driver (shared with scene_description)
 ├── dsi_ui.py         panel status/overlay drawing helpers (shared with scene_description)
 ├── dsi_camera.py     camera/logging helpers (shared with scene_description)

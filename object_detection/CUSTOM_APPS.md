@@ -154,7 +154,7 @@ Rules this platform enforces (each one cost a debugging session):
 | `app_utils/npu.py` | NPU clock management (max/min) |
 | `object_detection/dsi_camera.py` | DSI-path camera with dead-stream policy + WB/gain |
 | `object_detection/dsi_panel.py`, `dsi_ui.py` | raw-framebuffer panel driver (rotation, status frames) |
-| `object_detection/od_runner.py` | 45-line template for a single-output VMFB runner |
+| `torq-examples/utils/inference.py` | `SimpleVMFBInferenceRunner` - the upstream single-output VMFB runner |
 | `torq-examples/utils/` (submodule) | upstream helpers: preprocess, vision math, YOLO postprocess/annotation, camera/display pipeline |
 
 The pattern in one sentence: **systemd owns the handoff, your process owns the

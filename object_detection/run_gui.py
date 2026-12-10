@@ -40,7 +40,7 @@ from PyQt6.QtGui import QImage, QPixmap
 from app_utils.camera import Camera, CameraError, resolve_camera_device, rotate_frame
 from app_utils.npu import (build_runtime_flags, cleanup_npu_after_inference,
                            setup_npu_for_inference)
-from od_runner import ODRunner
+from inference import SimpleVMFBInferenceRunner
 from setup_models import download_od_models, od_model_dir
 from utils.object_detection.postprocess import VARIANTS, postprocess
 from utils.object_detection.draw import annotate_frame
@@ -149,7 +149,7 @@ class DetectionApp(QWidget):
                 # cpu allocator: dmabuf faults in XRAM with torq_runtime 2.3.0
                 # + this vmfb (see run_cli.py --tda)
                 flags = build_runtime_flags("cpu")
-                self._runner = ODRunner(str(model), runtime_flags=flags)
+                self._runner = SimpleVMFBInferenceRunner(str(model), runtime_flags=flags)
                 if self._dsi:
                     import dsi_camera
                     dsi_camera.log("model: ready")

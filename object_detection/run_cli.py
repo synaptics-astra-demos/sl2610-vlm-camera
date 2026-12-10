@@ -20,7 +20,7 @@ import cv2
 from app_utils.camera import Camera, CameraError, resolve_camera_device, rotate_frame
 from app_utils.npu import (build_runtime_flags, cleanup_npu_after_inference,
                            setup_npu_for_inference)
-from od_runner import ODRunner
+from inference import SimpleVMFBInferenceRunner
 from setup_models import od_model_dir
 from utils.object_detection.postprocess import VARIANTS, postprocess
 from utils.object_detection.draw import annotate_frame
@@ -99,7 +99,7 @@ def main():
         input_data, pad_info, orig_shape = preprocess_frame_cv(frame)
 
     setup_npu_for_inference()
-    runner = ODRunner(str(model_path), runtime_flags=build_runtime_flags(args.tda))
+    runner = SimpleVMFBInferenceRunner(str(model_path), runtime_flags=build_runtime_flags(args.tda))
     try:
         raw_out = runner.infer(input_data)
         print(f"Inference: {runner.infer_time_ms:.1f} ms")
