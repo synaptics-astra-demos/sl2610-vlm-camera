@@ -72,8 +72,10 @@ The image boots automatically (no serial console interaction needed). On first b
 | `README.md` | This file |
 | `requirements.txt` | Python dependencies for the demo (all wheels bundled in `wheelhouse/`) |
 | `scene_description/` | The demo application: `run_gui.py` (viewfinder, capture button flow, caption rendering on the 2.8" DSI panel), `run_cli.py` (headless runner), camera/display/button drivers, `setup_demo.py` (model download), `display/` (systemd units + weston config), `overlay/` (panel device-tree overlay for stock images), `tools/uboot_env.py` (u-boot env provisioning) |
+| `object_detection/` | Sibling demo: live YOLO26n object detection on the camera feed (bounding boxes on the 2.8" DSI panel or a Qt window), `run_cli.py` one-shot runner, `setup_models.py` (model download from `Synaptics/yolov26n_od`) |
 | `app_utils/` | Shared helpers used by the demo: camera, display, NPU setup, model paths, dependency checking |
 | `app_utils/torq_examples/LiquidAI/LiquidAI-LFM2-VL-450M/` | The LFM2-VL-450M engine (Torq/NPU runtime wrapper, inference CLI, model setup) - model weights are NOT included; fetch them with `scene_description/setup_demo.py` |
+| `app_utils/torq_examples/utils/object_detection/` | Vendored YOLO detection helpers (postprocess, annotation, per-variant int8 dequant scales) from torq-examples |
 | `app_utils/torq_examples/utils/` | Engine utilities: model download, dependency checks, NPU frequency control, runtime flags, logging |
 | `wheelhouse/` | Pinned aarch64 / Python 3.12 wheels for fully offline installation (including the vendor `torq-runtime`) |
 
