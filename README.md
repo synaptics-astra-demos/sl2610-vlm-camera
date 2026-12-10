@@ -212,7 +212,13 @@ Bounding boxes render over the live feed; the capture button saves the annotated
 
 ### 4.3 Running your own app
 
-Building something on this platform instead of running a shipped demo? See [`object_detection/CUSTOM_APPS.md`](object_detection/CUSTOM_APPS.md): what the image holds at boot (framebuffer, compositor, NPU, camera ownership), how to take it over, and how to package your own work as a systemd service.
+Want to run your own model? Compile it with the [torq
+compiler](https://developer.synaptics.com/docs/tutorials/torq/introduction), then
+see [`object_detection/CUSTOM_APPS.md`](object_detection/CUSTOM_APPS.md): what
+the image holds at boot (framebuffer, compositor, NPU, camera ownership), how
+to take it over, and how to package your own work as a systemd service. The
+YOLO26n demo in `object_detection/` is a worked example of a compiled model
+running on the same camera.
 
 ### 4.4 Troubleshooting
 
