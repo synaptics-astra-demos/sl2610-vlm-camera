@@ -36,14 +36,11 @@ The demo captures a photo with the camera module, runs the LiquidAI **LFM2-VL-45
 
 - Synaptics Coralboard SL
 - The camera reference kit, including the 2.8" display and camera module
-- Micro SD card (16 GB or larger)
-- A computer to flash the image, with [Balena Etcher](https://etcher.balena.io/) installed
 
 **Setup:**
 
 1. Connect the 2.8" DSI display and the camera module to the Coralboard SL as described in the kit documentation.
-2. Insert the micro SD card (flashed in [3.1](#31-pre-built-image), or carrying a stock image for [3.2](#32-from-scratch)) into the board.
-3. Connect USB-C power. On the prebuilt image the board boots straight into the demo - no login or serial console is required.
+2. Connect USB-C power. On the prebuilt image the board boots straight into the demo - no login or serial console is required.
 
 ## 3. Running the demo
 
