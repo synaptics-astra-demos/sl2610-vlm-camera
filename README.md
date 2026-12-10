@@ -52,8 +52,10 @@ automatically at boot. There is nothing to install - connect the hardware and po
 [Hardware setup](#hardware-setup)).
 
 **B) Stock Astra SL image (without the demo), or working from a checkout:** assumes an internet
-connection. The application lives at `/home/root/sl2610-vlm-camera` and is started by
-`scene-description.service`:
+connection - the [Coral SL2610 getting-started guide, step 5 "Connect to a network
+(recommended)"](https://developers.google.com/coral/products/SL2610-get-started#5_connect_to_a_network_recommended)
+covers how to get the board online. The application lives at
+`/home/root/sl2610-vlm-camera` and is started by `scene-description.service`:
 
 1. Copy (or `git clone --recursive`) this repository to the board at `/home/root/sl2610-vlm-camera`.
    (Plain clones need `git submodule update --init --recursive` afterwards - the demo code
