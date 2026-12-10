@@ -51,8 +51,9 @@ def parse_args():
                         help="Rotate the camera frame (degrees clockwise, default: %(default)s)")
     parser.add_argument("--save-image", action="store_true",
                         help="Save the annotated frame to od_capture.jpg")
-    parser.add_argument("--tda", choices=["cpu", "dmabuf"], default="dmabuf",
-                        help="Allocator backing Torq device buffers (default: %(default)s)")
+    parser.add_argument("--tda", choices=["cpu", "dmabuf"], default="cpu",
+                        help="Allocator backing Torq device buffers (default: %(default)s); "
+                             "dmabuf faults in XRAM with torq_runtime 2.3.0 + this vmfb")
     return parser.parse_args()
 
 
@@ -88,11 +89,8 @@ def main():
         except (CameraError, RuntimeError) as exc:
             print(f"ERROR: {exc}")
             sys.exit(1)
-        camera = Camera(device, width=CAMERA_WIDTH, height=CAMERA_HEIGHT, fps=CAMERA_FPS)
-        try:
+        with Camera(device, width=CAMERA_WIDTH, height=CAMERA_HEIGHT, fps=CAMERA_FPS) as camera:
             ok, frame = camera.read()
-        finally:
-            camera.close()
         if not ok:
             print("ERROR: camera read failed")
             sys.exit(1)

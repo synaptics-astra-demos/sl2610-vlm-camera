@@ -145,7 +145,9 @@ class DetectionApp(QWidget):
                 if self._dsi:
                     import dsi_camera
                     dsi_camera.log("model: loading %s" % model.name)
-                flags = build_runtime_flags("dmabuf")
+                # cpu allocator: dmabuf faults in XRAM with torq_runtime 2.3.0
+                # + this vmfb (see run_cli.py --tda)
+                flags = build_runtime_flags("cpu")
                 self._runner = ODRunner(str(model), runtime_flags=flags)
                 if self._dsi:
                     import dsi_camera
@@ -180,16 +182,20 @@ class DetectionApp(QWidget):
                 outputs = dequantize_out(raw_out, variant["out_scale"],
                                          variant["out_zp"], int8=True)
                 results = postprocess(outputs, orig_shape, pad_info, labels)
+                # this camera mount: flip(0) is the upright view (same as the
+                # scene demo's viewfinder), then the requested rotation
+                if self._dsi:
+                    canvas = rotate_frame(cv2.flip(frame, 0), self.rotate)
+                else:
+                    canvas = rotate_frame(frame, self.rotate)
                 if results:
-                    annotated, _ = annotate_frame(frame, results)
-                    self._last_annotated = annotated
-                    self._last_display = annotated
+                    annotated, _ = annotate_frame(canvas, results)
                     summary = ", ".join(f"{lbl} {conf:.2f}" for lbl, conf, _ in results[:3])
                 else:
-                    self._last_annotated = frame
-                    self._last_display = frame
+                    annotated = canvas
                     summary = "no objects"
-                self.signals.update_image.emit(self._last_display.copy())
+                self._last_annotated = annotated
+                self.signals.update_image.emit(annotated.copy())
                 self.signals.update_status.emit(summary)
             except Exception as exc:
                 if self._dsi:
@@ -201,14 +207,30 @@ class DetectionApp(QWidget):
 
     def _preview_loop(self):
         frame_interval = 1.0 / PREVIEW_FPS
+        if self._dsi:
+            # DSI panels use the dsi_camera wrapper: dead-stream policy, WB
+            # correction, gain control (same as the scene demo's viewfinder)
+            import dsi_camera
+            cam = dsi_camera.DsiCamera(self.camera, width=CAMERA_WIDTH,
+                                       height=CAMERA_HEIGHT, gain=512)
+            try:
+                while self._running:
+                    display, _raw = cam.read()
+                    if display is not None:
+                        self._last_frame = display
+                    else:
+                        time.sleep(0.2)
+                    time.sleep(frame_interval)
+            finally:
+                cam.close()
+            return
         try:
-            while self._running:
-                ok, frame = self.camera.read()
-                if not ok:
-                    time.sleep(0.05)
-                    continue
-                self._last_frame = rotate_frame(frame, self.rotate)
-                time.sleep(frame_interval)
+            with Camera(self.camera, width=CAMERA_WIDTH, height=CAMERA_HEIGHT,
+                        fps=CAMERA_FPS) as cam:
+                for frame in cam.stream():
+                    if not self._running:
+                        break
+                    self._last_frame = rotate_frame(frame, self.rotate)
         except CameraError as exc:
             self.signals.update_status.emit(f"Error: {exc}")
 
@@ -232,8 +254,9 @@ class DetectionApp(QWidget):
 
     def _show_image(self, bgr_frame):
         if self._dsi_panel is not None:
-            # canvas-space frame -> physical fb (same orientation as the scene demo)
-            self._dsi_panel.update(bgr_frame)
+            # canvas-space frame -> 90CW -> physical fb (the scene demo's
+            # write_logical transform for live frames)
+            self._dsi_panel.show_frame(cv2.rotate(bgr_frame, cv2.ROTATE_90_CLOCKWISE))
             return
         h, w = bgr_frame.shape[:2]
         rgb = cv2.cvtColor(bgr_frame, cv2.COLOR_BGR2RGB)
