@@ -24,7 +24,7 @@ logger = logging.getLogger("scene_description.setup")
 
 _LFM2VL_DEMO_DIR = (
     Path(__file__).resolve().parent.parent
-    / "app_utils" / "torq_examples" / "LiquidAI" / "LiquidAI-LFM2-VL-450M"
+    / "torq-examples" / "LiquidAI" / "LiquidAI-LFM2-VL-450M"
 )
 
 
@@ -45,10 +45,10 @@ def _load_lfm2vl_setup_demo():
 def setup_scene_description():
 
     def _download_models():
-        # LiquidAI-LFM2-VL-450M's setup_demo.py (vendored under app_utils/torq_examples/,
+        # LiquidAI-LFM2-VL-450M's setup_demo.py (vendored in the torq-examples submodule,
         # not ours to edit) has no base_dir param; it always downloads under the directory
         # named by the MODELS env var, so set that to land models in <repo>/models
-        # instead of its own default (app_utils/torq_examples/models).
+        # instead of its own default (torq-examples/models).
         os.environ.setdefault("MODELS", str(MODELS_DIR))
         _load_lfm2vl_setup_demo().setup_liquidvl_int8(["default"])
 

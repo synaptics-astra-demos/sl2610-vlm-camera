@@ -1,0 +1,3 @@
+[submodule "torq-examples"]
+	path = torq-examples
+	url = https://github.com/synaptics-torq/torq-examples.git

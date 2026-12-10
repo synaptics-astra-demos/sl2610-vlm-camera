@@ -55,7 +55,9 @@ automatically at boot. There is nothing to install - connect the hardware and po
 connection. The application lives at `/home/root/sl2610-vlm-camera` and is started by
 `scene-description.service`:
 
-1. Copy (or `git clone`) this repository to the board at `/home/root/sl2610-vlm-camera`.
+1. Copy (or `git clone --recursive`) this repository to the board at `/home/root/sl2610-vlm-camera`.
+   (Plain clones need `git submodule update --init --recursive` afterwards - the demo code
+   imports from the `torq-examples` submodule.)
 2. Install the Python dependencies into a virtual environment:
    ```sh
    python3 -m venv /home/root/sl2610-vlm-camera/.venv
@@ -80,9 +82,7 @@ dependencies, the image ships them (path A) or pip resolves them (path B).
 | `scene_description/` | The demo application: `run_gui.py` (viewfinder, capture button flow, caption rendering on the 2.8" DSI panel), `run_cli.py` (headless runner), camera/display/button drivers, `setup_demo.py` (model download), `display/` (systemd units + weston config), `overlay/` (panel device-tree overlay for stock images), `tools/uboot_env.py` (u-boot env provisioning) |
 | `object_detection/` | Sibling demo: live YOLO26n object detection on the camera feed (bounding boxes on the 2.8" DSI panel or a Qt window), `run_cli.py` one-shot runner, `setup_models.py` (model download from `Synaptics/yolov26n_od`), `CUSTOM_APPS.md` (custom-app guide: what the image holds at boot, how to take it over, how to package your own service) |
 | `app_utils/` | Shared helpers used by the demo: camera, display, NPU setup, model paths, dependency checking |
-| `app_utils/torq_examples/LiquidAI/LiquidAI-LFM2-VL-450M/` | The LFM2-VL-450M engine (Torq/NPU runtime wrapper, inference CLI, model setup) - model weights are NOT included; fetch them with `scene_description/setup_demo.py` |
-| `app_utils/torq_examples/utils/object_detection/` | Vendored YOLO detection helpers (postprocess, annotation, per-variant int8 dequant scales) from torq-examples |
-| `app_utils/torq_examples/utils/` | Engine utilities: model download, dependency checks, NPU frequency control, runtime flags, logging |
+| `torq-examples/` | **Git submodule** of [synaptics-torq/torq-examples](https://github.com/synaptics-torq/torq-examples) (pinned): the NPU runtime helpers (`utils/`), the LFM2-VL-450M engine (`LiquidAI/`), and the upstream example demos this repo's siblings follow. Model weights are not included; fetch them with each demo's setup script |
 
 ## Troubleshooting
 

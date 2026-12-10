@@ -155,7 +155,7 @@ Rules this platform enforces (each one cost a debugging session):
 | `object_detection/dsi_camera.py` | DSI-path camera with dead-stream policy + WB/gain |
 | `object_detection/dsi_panel.py`, `dsi_ui.py` | raw-framebuffer panel driver (rotation, status frames) |
 | `object_detection/od_runner.py` | 45-line template for a single-output VMFB runner |
-| `app_utils/torq_examples/utils/` | vendored torq-examples helpers: preprocess, vision math, YOLO postprocess/annotation |
+| `torq-examples/utils/` (submodule) | upstream helpers: preprocess, vision math, YOLO postprocess/annotation, camera/display pipeline |
 
 The pattern in one sentence: **systemd owns the handoff, your process owns the
 hardware while it runs, and everything stateful (clocks, streams, panel writer)

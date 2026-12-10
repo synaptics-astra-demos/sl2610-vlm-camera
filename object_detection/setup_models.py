@@ -17,8 +17,8 @@ from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_REPO_ROOT))
-# The vendored torq-examples utils use bare ``utils.`` imports (as upstream does).
-sys.path.insert(0, str(_REPO_ROOT / "app_utils" / "torq_examples"))
+# The torq-examples submodule uses bare ``utils.`` imports (as upstream does).
+sys.path.insert(0, str(_REPO_ROOT / "torq-examples"))
 
 from app_utils.demo_utils import run_demo_setup_cli
 from app_utils.paths import MODELS_DIR

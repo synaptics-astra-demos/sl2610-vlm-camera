@@ -11,8 +11,8 @@ from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_REPO_ROOT))
-# The vendored torq-examples utils use bare ``utils.`` imports (as upstream does).
-sys.path.insert(0, str(_REPO_ROOT / "app_utils" / "torq_examples"))
+# The torq-examples submodule uses bare ``utils.`` imports (as upstream does).
+sys.path.insert(0, str(_REPO_ROOT / "torq-examples"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import cv2
@@ -22,7 +22,8 @@ from app_utils.npu import (build_runtime_flags, cleanup_npu_after_inference,
                            setup_npu_for_inference)
 from od_runner import ODRunner
 from setup_models import od_model_dir
-from utils.object_detection import VARIANTS, annotate_frame, postprocess
+from utils.object_detection.postprocess import VARIANTS, postprocess
+from utils.object_detection.draw import annotate_frame
 from utils.preprocess import preprocess_frame_cv, preprocess_image
 from utils.vision import dequantize_out
 

@@ -10,7 +10,7 @@ The detection pipeline (preprocess → NPU inference → dequantize → postproc
 annotate) follows the `object_detection` example in
 [synaptics-torq/torq-examples](https://github.com/synaptics-torq/torq-examples);
 the shared math/preprocess/annotation helpers are vendored under
-`app_utils/torq_examples/utils/` (including `utils/object_detection/`), and the
+`torq-examples/utils/` (submodule, including `utils/object_detection/`), and the
 inference runner is a thin direct wrapper over `torq.runtime.VMFBInferenceRunner`
 (`od_runner.py`).
 

@@ -31,13 +31,13 @@ from app_utils.camera import Camera, CameraError, resolve_camera_device, rotate_
 from app_utils.display import enable_wayland_display
 from app_utils.npu import cleanup_npu_after_inference, setup_npu_for_inference
 
-# The LFM2-VL-450M demo lives under app_utils/torq_examples/LiquidAI/LiquidAI-LFM2-VL-450M/,
+# The LFM2-VL-450M demo lives under torq-examples/LiquidAI/LiquidAI-LFM2-VL-450M/,
 # a directory whose name contains hyphens, so it isn't importable as a regular package.
 # Add its src/ dir (for the LFM2VL engine) and its own dir (for the model-refresh helper) to
 # sys.path directly instead, same as that demo's own src/infer.py does.
 _LFM2VL_DIR = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "..",
-    "app_utils", "torq_examples", "LiquidAI", "LiquidAI-LFM2-VL-450M",
+    "torq-examples", "LiquidAI", "LiquidAI-LFM2-VL-450M",
 )
 sys.path.insert(0, os.path.join(_LFM2VL_DIR, "src"))
 sys.path.insert(0, _LFM2VL_DIR)
