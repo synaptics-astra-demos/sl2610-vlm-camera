@@ -8,41 +8,78 @@ A reference design for an AI-powered camera built on the **Synaptics Coralboard 
 
 This project shows how to turn a Coralboard SL and the camera reference kit into a standalone AI camera. The board captures images, runs AI models on-device, and shows the results on the 2.8" display. No cloud connection is needed for inference.
 
+The demo captures a photo with the camera module, runs the LiquidAI **LFM2-VL-450M** vision-language model on the Coral NPU, and renders the generated scene description on the display. A live viewfinder runs until a capture is taken.
+
 ## What you need
 
 - Synaptics Coralboard SL
 - The camera reference kit, including the 2.8" display and camera module
-- Micro SD card
-- A computer to flash the image
+- Micro SD card (16 GB or larger)
+- A computer to flash the image, with [Balena Etcher](https://etcher.balena.io/) installed
 
-## Getting started
+## Hardware setup
 
-### 1. Flash the prebuilt image
+1. Connect the 2.8" DSI display and the camera module to the Coralboard SL as described in the kit documentation.
+2. Insert the micro SD card (flashed in the next step) into the board.
+3. Connect USB-C power. The board boots straight into the demo - no login or serial console is required.
 
-1. Download the latest image from [Releases](../../releases).
-2. Use Balena Etcher to flash the micro SD card.
-3. Plug the SD card into the Coralboard SL
-4. Connect the camera and display, then power on the board.
+## 1. Flash the prebuilt image
 
-### 2. Run the application
+1. Download the latest image from [Releases](../../releases): a file named like
+   `astra-media-oobe-sl2619-coralboard.rootfs-<TAG>.wic.zip`.
+2. Unzip it - the download contains a single `.wic` disk image. (The zip only exists to reduce the download size; Etcher flashes the `.wic` directly.)
+3. Insert the micro SD card into your computer (with an adapter if needed).
+4. Open Balena Etcher:
+   - **Flash from file** -> select the `.wic` image.
+   - **Select target** -> your micro SD card.
+   - **Flash!** and wait for validation to complete.
+5. Insert the card into the Coralboard SL and power on.
 
-[Coming soon: the Python application and instructions for running it will be added to this repo.]
+The image boots automatically (no serial console interaction needed). On first boot the demo preloads the NPU models; the viewfinder appears on the display after roughly 20-30 seconds.
+
+## 2. Use the demo
+
+- The **viewfinder** shows the live camera feed on the 2.8" display.
+- Press the **capture button** to take a photo; the on-device model generates a scene description and renders it on the display.
+- Everything runs locally - the board needs no network connection.
+
+## Setting up the demo on a pre-flashed image
+
+**Prebuilt release image (recommended):** the demo application, Python environment, and models are already baked into the image, and the demo service starts automatically at boot. There is nothing to install - connect the hardware and power on (see [Hardware setup](#hardware-setup)).
+
+**Stock Astra SL image (without the demo):** the application lives in the image at `/home/root/sl2610-examples` and is started by `scene-description.service`. To reproduce the release image's demo setup on a stock image:
+
+1. Copy (or `git clone`) this repository to the board's `/home/root`.
+2. Install the Python dependencies into a virtual environment (the `wheelhouse/` directory carries the pinned aarch64 wheels, including `torq-runtime` and `ml_dtypes`):
+   ```sh
+   python3 -m venv /home/root/sl2610-examples/.venv
+   /home/root/sl2610-examples/.venv/bin/pip install --no-index \
+       --find-links /home/root/sl2610-examples/wheelhouse \
+       -r /home/root/sl2610-examples/requirements.txt
+   ```
+3. Place the LFM2-VL-450M model set under `/home/root/sl2610-examples/models/` (the engine resolves it at `models/Synaptics/LiquidAI-LFM2-VL-450M/`).
+4. Enable and start the demo service:
+   ```sh
+   systemctl enable --now scene-description.service
+   ```
+
+> The exact paths and wheel list will be finalized when the application code lands in this repo.
 
 ## Repository contents
 
 | Path | Description |
 | --- | --- |
 | `README.md` | This file |
+| `scene_description/` | The demo application (viewfinder, capture flow, caption rendering) - *coming soon* |
+| `app_utils/` | On-device inference helpers (LFM2-VL engine wrapper, model utilities) - *coming soon* |
+| `wheelhouse/` | Pinned aarch64 Python wheels for offline installation - *coming soon* |
 
+## Troubleshooting
+
+- **No display output:** check the display cable seating, then look at `/home/root/run_gui.log` (via `adb` or a serial console) for the application state.
+- **Board does not boot from the card:** connect a USB-to-serial adapter (115200 baud) and check the boot log; older images may require typing `bootmmc` at the u-boot prompt.
+- **Logs and shell access:** `adb` is available over USB on the released images; the demo service is `scene-description.service` (`systemctl status scene-description`).
 
 ## Documentation
 
 - Blog post: Build Your Own AI-Powered Camera with Coralboard SL (LINK-TO-COME)
-
-## Support
-
-Please open an [issue](../../issues) for bugs or questions.
-
-## License
-
-Info coming soon. 
