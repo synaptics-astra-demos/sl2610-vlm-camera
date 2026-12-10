@@ -22,7 +22,6 @@ A reference design for an AI-powered camera built on the **Synaptics Coralboard 
    - 4.1 [Scene description demo](#41-scene-description-demo)
    - 4.2 [Object detection demo (YOLO26n)](#42-object-detection-demo-yolo26n)
    - 4.3 [Running your own app](#43-running-your-own-app)
-   - 4.4 [Troubleshooting](#44-troubleshooting)
 
 ## 1. Intro
 
@@ -219,9 +218,3 @@ the image holds at boot (framebuffer, compositor, NPU, camera ownership), how
 to take it over, and how to package your own work as a systemd service. The
 YOLO26n demo in `object_detection/` is a worked example of a compiled model
 running on the same camera.
-
-### 4.4 Troubleshooting
-
-- **No display output:** check the display cable seating, then look at `/home/root/run_gui.log` (via `adb` or a serial console) for the application state.
-- **Board does not boot from the card:** connect a USB-to-serial adapter (115200 baud) and check the boot log; older images may require typing `bootmmc` at the u-boot prompt.
-- **Logs and shell access:** `adb` is available over USB on the released images; the demo service is `scene-description.service` (`systemctl status scene-description`). For serial/terminal access, see [open a terminal and log in](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#4-open-a-terminal-and-log-in).
