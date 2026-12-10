@@ -111,7 +111,7 @@ adb shell "git clone --recursive https://github.com/synaptics-astra-demos/sl2610
 
 The stock Astra image drives the Waveshare 7" panel. Provision the 2.8" DSI panel from Linux on the board - no serial console or USB-UART adapter needed:
 
-**1. Back up the stock settings** (needed by the switch-back in [3.2.7](#327-switching-back-to-the-7-panel-stock)):
+**1. Back up the stock settings**:
 
 ```sh
 adb shell "fw_printenv > /home/root/uboot_env_stock.txt"
