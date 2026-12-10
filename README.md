@@ -71,7 +71,10 @@ The image boots automatically (no serial console interaction needed). On first b
 This path starts from a stock Astra SL image. This assumes you already have
 the stock image and are familiar with Coral. If you're brand new to Coral, we
 recommend you read the [Getting started](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started) guide before following
-these instructions.
+these instructions; the [user guide](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/user-guide)
+covers the board in more detail. These steps assume an image is already
+running on the board, `adb` is installed on your computer, and the board can
+reach the internet.
 
 There are 4 steps to run the demo on a stock Coralboard:
 
@@ -137,7 +140,6 @@ adb shell "fw_printenv dtbo preboot"    # verify: dtbo set, preboot empty
 
 #### 3.2.5 Installing packages and models
 
-This step assumes an internet connection (see [connect to a network](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#5-connect-to-a-network-recommended), or the [Coral SL2610 getting-started guide, step 5](https://developers.google.com/coral/products/SL2610-get-started#5_connect_to_a_network_recommended)).
 Install the Python dependencies into a virtual environment (the pinned wheels live in the image build, not in this repo; from scratch, pip resolves them):
 
 ```sh
