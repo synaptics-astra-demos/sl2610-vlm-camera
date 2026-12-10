@@ -28,7 +28,10 @@ A reference design for an AI-powered camera built on the **Synaptics Coralboard 
 
 This project shows how to turn a Coralboard SL and the camera reference kit into a standalone AI camera. The board captures images, runs AI models on-device, and shows the results on the 2.8" display. No cloud connection is needed for inference.
 
-The demo captures a photo with the camera module, runs the LiquidAI **LFM2-VL-450M** vision-language model on the Coral NPU, and renders the generated scene description on the display. A live viewfinder runs until a capture is taken. A sibling demo runs **YOLO26n object detection** live on the camera feed ([4.2](#42-object-detection-demo-yolo26n)) - the VLM is not the only thing you can run on this platform.
+The demo captures a photo with the camera module, runs the LiquidAI **LFM2-VL-450M** vision-language model on the Coral NPU, and renders the generated scene description on the display. A live viewfinder runs until a capture is taken. The VLM is just one demo: you can deploy your own model using the [torq
+compiler](https://developer.synaptics.com/docs/tutorials/torq/introduction). For
+example, see the [object detection demo](#42-object-detection-demo-yolo26n) to see
+how you can deploy an object detection model (YOLO26n) on the same camera.
 
 ### Useful links
 
