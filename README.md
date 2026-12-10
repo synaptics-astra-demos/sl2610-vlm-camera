@@ -33,17 +33,10 @@ compiler](https://developer.synaptics.com/docs/tutorials/torq/introduction). For
 example, see the [object detection demo](#42-object-detection-demo-yolo26n) to see
 how you can deploy an object detection model (YOLO26n) on the same camera.
 
-### Useful links
-
-- Getting started: <https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started>
-- Attaching the MIPI DSI display: [https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started/user-guide#attach-mipi-dsi-display-optional](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/user-guide#attach-mipi-dsi-display-optional)
-- Open a terminal and log in: [https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#4-open-a-terminal-and-log-in](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#4-open-a-terminal-and-log-in)
-- Connect to a network (recommended): [https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#5-connect-to-a-network-recommended](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#5-connect-to-a-network-recommended)
-- Prepare the image for the SD card: [https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#2-prepare-the-image-for-the-sd-card](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#2-prepare-the-image-for-the-sd-card)
-- Camera connection: covered by the kit documentation (no dedicated web link yet)
-- Datasheet (pinouts, GPIO): [https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started/datasheet](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/datasheet)
-
 ## 2. Connecting the peripherals
+
+First time with the board? Start with the [Coralboard SL get-started
+guide](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started).
 
 **What you need:**
 
@@ -144,6 +137,7 @@ fw_printenv dtbo preboot    # verify: dtbo set, preboot empty
 
 #### 3.2.5 Installing the demo
 
+This step assumes an internet connection (see [connect to a network](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#5-connect-to-a-network-recommended)).
 Install the Python dependencies into a virtual environment (the pinned wheels live in the image build, not in this repo; from scratch, pip resolves them):
 
 ```sh
@@ -216,4 +210,4 @@ Building something on this platform instead of running a shipped demo? See [`obj
 
 - **No display output:** check the display cable seating, then look at `/home/root/run_gui.log` (via `adb` or a serial console) for the application state.
 - **Board does not boot from the card:** connect a USB-to-serial adapter (115200 baud) and check the boot log; older images may require typing `bootmmc` at the u-boot prompt.
-- **Logs and shell access:** `adb` is available over USB on the released images; the demo service is `scene-description.service` (`systemctl status scene-description`).
+- **Logs and shell access:** `adb` is available over USB on the released images; the demo service is `scene-description.service` (`systemctl status scene-description`). For serial/terminal access, see [open a terminal and log in](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#4-open-a-terminal-and-log-in).
