@@ -58,7 +58,7 @@ how you can deploy an object detection model (YOLO26n) on the same camera.
 
 More information about flashing can be found [here](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#2-prepare-the-image-for-the-sd-card).
 
-The image boots automatically. On first boot the demo preloads the NPU models; the viewfinder appears on the display after roughly 20-30 seconds. Everything - application, Python environment, models - is baked in; the demo service starts at boot. There is nothing to install.
+The image boots automatically: everything - application, Python environment, models - is baked in, and the demo service starts at boot. There is nothing to install. See the [user guide](#4-user-guide) for the demo flow and how to use it.
 
 ### 3.2 From scratch
 
