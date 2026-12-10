@@ -41,6 +41,7 @@ from app_utils.camera import Camera, CameraError, resolve_camera_device, rotate_
 from app_utils.npu import (build_runtime_flags, cleanup_npu_after_inference,
                            setup_npu_for_inference)
 from utils.inference import SimpleVMFBInferenceRunner
+from utils.object_detection.postprocess import VARIANTS
 from setup_models import download_od_models, od_model_dir
 
 import importlib.util as _ilu
@@ -162,7 +163,6 @@ class DetectionApp(QWidget):
                 # + this vmfb (see run_cli.py --tda)
                 flags = build_runtime_flags("cpu")
                 self._runner = SimpleVMFBInferenceRunner(str(model), runtime_flags=flags)
-                from utils.object_detection.postprocess import VARIANTS
                 self._process_fn = make_process_fn(
                     self._runner, self._labels(), VARIANTS[self.variant])
                 if self._dsi:

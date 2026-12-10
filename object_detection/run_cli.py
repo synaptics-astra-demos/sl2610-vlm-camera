@@ -21,6 +21,7 @@ from app_utils.camera import Camera, CameraError, resolve_camera_device, rotate_
 from app_utils.npu import (build_runtime_flags, cleanup_npu_after_inference,
                            setup_npu_for_inference)
 from utils.inference import SimpleVMFBInferenceRunner
+from utils.object_detection.postprocess import VARIANTS
 from setup_models import od_model_dir
 
 import importlib.util as _ilu
@@ -109,7 +110,6 @@ def main():
     setup_npu_for_inference()
     runner = SimpleVMFBInferenceRunner(str(model_path), runtime_flags=build_runtime_flags(args.tda))
     try:
-        from utils.object_detection.postprocess import VARIANTS
         process_fn = make_process_fn(runner, labels, VARIANTS[args.variant])
         annotated, detections, infer_ms, log_str = process_fn(frame)
         print(f"Inference: {infer_ms:.1f} ms  ({log_str or 'no objects detected'})")
