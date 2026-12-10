@@ -118,7 +118,7 @@ hosting and no rebuild required.
 **1. Back up the stock settings** (used by the switch-back below):
 
 ```bash
-fw_printenv > /home/root/uboot_env.stock.txt
+fw_printenv > /home/root/uboot_env_stock.txt
 cp /etc/xdg/weston/weston.ini /home/root/weston.ini.stock
 ```
 

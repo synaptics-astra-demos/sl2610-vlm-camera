@@ -85,7 +85,7 @@ set the env, power-cycle - no image hosting and no rebuild required.
 
 ```sh
 cd /home/root/sl2610-vlm-camera/scene_description
-fw_printenv > /home/root/uboot_env.stock.txt
+fw_printenv > /home/root/uboot_env_stock.txt
 cp /etc/xdg/weston/weston.ini /home/root/weston.ini.stock
 ```
 
@@ -147,7 +147,7 @@ to stock behavior.
 | --- | --- |
 | `README.md` | This file |
 | `requirements.txt` | Python dependencies for the demo (pre-installed in the image venv, or pip-installed from scratch - see Setting up the demo) |
-| `scene_description/` | The demo application: `run_gui.py` (viewfinder, capture button flow, caption rendering on the 2.8" DSI panel), `run_cli.py` (headless runner), camera/display/button drivers, `setup_demo.py` (model download), `display/` (systemd units + weston config), `overlay/` (panel device-tree overlay for stock images), `tools/uboot_env.py` (u-boot env provisioning) |
+| `scene_description/` | The demo application: `run_gui.py` (viewfinder, capture button flow, caption rendering on the 2.8" DSI panel), `run_cli.py` (headless runner), camera/display/button drivers, `setup_demo.py` (model download), `display/` (systemd units + weston config), `overlay/` (panel device-tree overlay for stock images) |
 | `object_detection/` | Sibling demo: live YOLO26n object detection on the camera feed (bounding boxes on the 2.8" DSI panel or a Qt window), `run_cli.py` one-shot runner, `setup_models.py` (model download from `Synaptics/yolov26n_od`), `CUSTOM_APPS.md` (custom-app guide: what the image holds at boot, how to take it over, how to package your own service) |
 | `app_utils/` | Shared helpers used by the demo: camera, display, NPU setup, model paths, dependency checking |
 | `torq-examples/` | **Git submodule** of [synaptics-torq/torq-examples](https://github.com/synaptics-torq/torq-examples) (pinned): the NPU runtime helpers (`utils/`), the LFM2-VL-450M engine (`LiquidAI/`), and the upstream example demos this repo's siblings follow. Model weights are not included; fetch them with each demo's setup script |
