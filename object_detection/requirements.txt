@@ -1,5 +1,6 @@
 numpy
 Pillow
-# opencv-python-headless is provided by the wheelhouse/venv on shipped images;
-# legacy board venvs carry cv2 without dist-info metadata, which the
-# metadata-based dependency checker cannot see, so it is not listed here.
+# opencv-python-headless / torq-runtime come from the root requirements.txt (or
+# the image venv on shipped images); not listed here because legacy board venvs
+# carry cv2 without dist-info metadata, which the metadata-based dependency
+# checker cannot see.

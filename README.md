@@ -43,41 +43,46 @@ The image boots automatically (no serial console interaction needed). On first b
 - Press the **capture button** to take a photo; the on-device model generates a scene description and renders it on the display.
 - Everything runs locally - the board needs no network connection.
 
-## Setting up the demo on a pre-flashed image
+## Setting up the demo
 
-**Prebuilt release image (recommended):** the demo application, Python environment, and models are already baked into the image, and the demo service starts automatically at boot. There is nothing to install - connect the hardware and power on (see [Hardware setup](#hardware-setup)).
+**A) Prebuilt release image (recommended):** the demo application, the Python environment (all
+dependencies pre-installed into `/home/root/sl2610-vlm-camera/.venv` from pinned wheels carried by
+the image build), and the models are already baked into the image, and the demo service starts
+automatically at boot. There is nothing to install - connect the hardware and power on (see
+[Hardware setup](#hardware-setup)).
 
-**Stock Astra SL image (without the demo):** the application lives in the image at `/home/root/sl2610-vlm-camera` and is started by `scene-description.service`. To reproduce the release image's demo setup on a stock image:
+**B) Stock Astra SL image (without the demo), or working from a checkout:** assumes an internet
+connection. The application lives at `/home/root/sl2610-vlm-camera` and is started by
+`scene-description.service`:
 
-1. Copy (or `git clone`) this repository to the board's `/home/root`.
-2. Install the Python dependencies into a virtual environment (the `wheelhouse/` directory carries the pinned aarch64 wheels, including `torq-runtime` and `ml_dtypes`):
+1. Copy (or `git clone`) this repository to the board at `/home/root/sl2610-vlm-camera`.
+2. Install the Python dependencies into a virtual environment:
    ```sh
    python3 -m venv /home/root/sl2610-vlm-camera/.venv
-   /home/root/sl2610-vlm-camera/.venv/bin/pip install --no-index \
-       --find-links /home/root/sl2610-vlm-camera/wheelhouse \
-       -r /home/root/sl2610-vlm-camera/requirements.txt
+   /home/root/sl2610-vlm-camera/.venv/bin/pip install -r /home/root/sl2610-vlm-camera/requirements.txt
    ```
-3. Place the LFM2-VL-450M model set under `/home/root/sl2610-vlm-camera/models/` (the engine resolves it at `models/Synaptics/LiquidAI-LFM2-VL-450M/`).
+3. Fetch the LFM2-VL-450M model set with `scene_description/setup_demo.py` (lands under
+   `models/Synaptics/LiquidAI-LFM2-VL-450M/`).
 4. Enable and start the demo service:
    ```sh
    systemctl enable --now scene-description.service
    ```
 
-> The exact paths and wheel list will be finalized when the application code lands in this repo.
+The pinned wheels themselves live in the image build, not in this repo: the repo declares
+dependencies, the image ships them (path A) or pip resolves them (path B).
 
 ## Repository contents
 
 | Path | Description |
 | --- | --- |
 | `README.md` | This file |
-| `requirements.txt` | Python dependencies for the demo (all wheels bundled in `wheelhouse/`) |
+| `requirements.txt` | Python dependencies for the demo (pre-installed in the image venv, or pip-installed from scratch - see Setting up the demo) |
 | `scene_description/` | The demo application: `run_gui.py` (viewfinder, capture button flow, caption rendering on the 2.8" DSI panel), `run_cli.py` (headless runner), camera/display/button drivers, `setup_demo.py` (model download), `display/` (systemd units + weston config), `overlay/` (panel device-tree overlay for stock images), `tools/uboot_env.py` (u-boot env provisioning) |
 | `object_detection/` | Sibling demo: live YOLO26n object detection on the camera feed (bounding boxes on the 2.8" DSI panel or a Qt window), `run_cli.py` one-shot runner, `setup_models.py` (model download from `Synaptics/yolov26n_od`), `CUSTOM_APPS.md` (custom-app guide: what the image holds at boot, how to take it over, how to package your own service) |
 | `app_utils/` | Shared helpers used by the demo: camera, display, NPU setup, model paths, dependency checking |
 | `app_utils/torq_examples/LiquidAI/LiquidAI-LFM2-VL-450M/` | The LFM2-VL-450M engine (Torq/NPU runtime wrapper, inference CLI, model setup) - model weights are NOT included; fetch them with `scene_description/setup_demo.py` |
 | `app_utils/torq_examples/utils/object_detection/` | Vendored YOLO detection helpers (postprocess, annotation, per-variant int8 dequant scales) from torq-examples |
 | `app_utils/torq_examples/utils/` | Engine utilities: model download, dependency checks, NPU frequency control, runtime flags, logging |
-| `wheelhouse/` | Pinned aarch64 / Python 3.12 wheels for fully offline installation (including the vendor `torq-runtime`) |
 
 ## Troubleshooting
 

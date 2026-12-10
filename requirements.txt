@@ -1,13 +1,17 @@
 # VLM camera demo dependencies (aarch64 / Python 3.12).
-# Every wheel is bundled in wheelhouse/ for offline installs:
-#   python3 -m venv .venv
-#   .venv/bin/pip install --no-index --find-links wheelhouse -r requirements.txt
+#
+# A) Prebuilt image: already installed into the image venv
+#    (/home/root/sl2610-vlm-camera/.venv) - nothing to do.
+# B) From scratch (needs internet):
+#    python3 -m venv .venv
+#    .venv/bin/pip install -r requirements.txt
 
 torq-runtime~=2.3.0
 numpy>2.0.0b1
 Pillow
 ml_dtypes>=0.4.0
 packaging
+huggingface_hub
 
 # GUI, capture, tokenizer
 PyQt6>=6.0
