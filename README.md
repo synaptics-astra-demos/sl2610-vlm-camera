@@ -30,6 +30,16 @@ This project shows how to turn a Coralboard SL and the camera reference kit into
 
 The demo captures a photo with the camera module, runs the LiquidAI **LFM2-VL-450M** vision-language model on the Coral NPU, and renders the generated scene description on the display. A live viewfinder runs until a capture is taken. A sibling demo runs **YOLO26n object detection** live on the camera feed ([4.2](#42-object-detection-demo-yolo26n)) - the VLM is not the only thing you can run on this platform.
 
+### Useful links
+
+- Getting started: <https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started>
+- Attaching the MIPI DSI display: [https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started/user-guide#attach-mipi-dsi-display-optional](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/user-guide#attach-mipi-dsi-display-optional)
+- Open a terminal and log in: [https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#4-open-a-terminal-and-log-in](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#4-open-a-terminal-and-log-in)
+- Connect to a network (recommended): [https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#5-connect-to-a-network-recommended](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#5-connect-to-a-network-recommended)
+- Prepare the image for the SD card: [https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#2-prepare-the-image-for-the-sd-card](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#2-prepare-the-image-for-the-sd-card)
+- Camera connection: covered by the kit documentation (no dedicated web link yet)
+- Datasheet (pinouts, GPIO): [https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started/datasheet](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/datasheet)
+
 ## 2. Connecting the peripherals
 
 **What you need:**
@@ -39,22 +49,22 @@ The demo captures a photo with the camera module, runs the LiquidAI **LFM2-VL-45
 
 **Setup:**
 
-1. Connect the 2.8" DSI display and the camera module to the Coralboard SL as described in the kit documentation.
+1. Connect the 2.8" DSI display ([how to attach the MIPI DSI display](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/user-guide#attach-mipi-dsi-display-optional)) and the camera module to the Coralboard SL as described in the kit documentation. Pinouts and GPIO details are in the [datasheet](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/datasheet).
 2. Connect USB-C power. On the prebuilt image the board boots straight into the demo - no login or serial console is required.
 
 ## 3. Running the demo
 
 ### 3.1 Pre-built image
 
-1. Download the latest image from [Releases](../../releases): a file named like
-   `astra-media-oobe-sl2619-coralboard.rootfs-<TAG>.wic.zip`.
-2. Unzip it - the download contains a single `.wic` disk image. (The zip only exists to reduce the download size; Etcher flashes the `.wic` directly.)
-3. Insert the micro SD card into your computer (with an adapter if needed).
-4. Open Balena Etcher:
-   - **Flash from file** -> select the `.wic` image.
+1. Download the latest image from [Releases](../../releases). To prepare the
+   image for the SD card, see the [get-started guide](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#2-prepare-the-image-for-the-sd-card).
+2. Insert the micro SD card into your computer (with an adapter if needed).
+3. Open Balena Etcher:
+   - **Flash from file** -> select the downloaded image (Etcher flashes the
+     `.wic.zip` download directly - no unzipping needed).
    - **Select target** -> your micro SD card.
    - **Flash!** and wait for validation to complete.
-5. Insert the card into the Coralboard SL and power on.
+4. Insert the card into the Coralboard SL and power on.
 
 The image boots automatically (no serial console interaction needed). On first boot the demo preloads the NPU models; the viewfinder appears on the display after roughly 20-30 seconds. Everything - application, Python environment, models - is baked in; the demo service starts at boot. There is nothing to install.
 
@@ -62,7 +72,8 @@ The image boots automatically (no serial console interaction needed). On first b
 
 #### 3.2.1 Intro
 
-This path starts from a **stock Astra SL image** (no demo baked in) and provisions everything on the board: the 2.8" panel, the demo application, and its Python environment. It assumes an internet connection - the [Coral SL2610 getting-started guide, step 5 "Connect to a network (recommended)"](https://developers.google.com/coral/products/SL2610-get-started#5_connect_to_a_network_recommended) covers how to get the board online.
+This path starts from a **stock Astra SL image** (no demo baked in) and provisions everything on the board: the 2.8" panel, the demo application, and its Python environment. It assumes an internet connection - see [connect to a network (recommended)](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#5-connect-to-a-network-recommended)
+(or the [Coral SL2610 getting-started guide, step 5](https://developers.google.com/coral/products/SL2610-get-started#5_connect_to_a_network_recommended)).
 
 The panel switch alone needs no image hosting and no rebuild: the v2.7.0+ kernel enables `fw_setenv` support, so pointing the stock image at the 2.8" panel is copy the `.dtbo`, set the env, power-cycle ([3.2.4](#324-panel-overlay-dtbo)).
 
@@ -85,6 +96,8 @@ Get this repository onto the board (via `git`, `adb push`, or a USB stick) at:
 /home/root/sl2610-vlm-camera
 ```
 
+To get files onto (or shell access to) the board, see [open a terminal and
+log in](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started#4-open-a-terminal-and-log-in).
 The demo code imports from the `torq-examples` submodule, so a plain clone needs:
 
 ```sh
