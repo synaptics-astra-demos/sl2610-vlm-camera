@@ -2,28 +2,52 @@
 
 A reference design for an AI-powered camera built on the **Synaptics Coralboard SL**, with a **2.8" display**. It accompanies the blog post [Build Your Own AI-Powered Camera with Coralboard SL](LINK-TO-COME).
 
-> **Status:** work in progress. A prebuilt Yocto image is published in [Releases](../../releases). The Python application that runs on it will be added to this repo later.
+> **Status:** work in progress. A prebuilt Yocto image is published in [Releases](../../releases); the application that runs on it lives in this repo (or can be set up from scratch on a stock image - see [3.2](#32-from-scratch)).
 
-## Overview
+## Table of contents
+
+1. [Intro](#1-intro)
+2. [Connecting the peripherals](#2-connecting-the-peripherals)
+3. [Getting the demo running](#3-getting-the-demo-running)
+   - 3.1 [Pre-built image](#31-pre-built-image)
+   - 3.2 [From scratch](#32-from-scratch)
+     - 3.2.1 [Intro](#321-intro)
+     - 3.2.2 [File structure](#322-file-structure)
+     - 3.2.3 [Cloning the repo](#323-cloning-the-repo)
+     - 3.2.4 [Panel overlay (dtbo)](#324-panel-overlay-dtbo)
+     - 3.2.5 [Installing the demo](#325-installing-the-demo)
+     - 3.2.6 [Starting the demo](#326-starting-the-demo)
+     - 3.2.7 [Switching back to the 7" panel](#327-switching-back-to-the-7-panel-stock)
+4. [User guide](#4-user-guide)
+   - 4.1 [Scene description demo](#41-scene-description-demo)
+   - 4.2 [Object detection demo (YOLO26n)](#42-object-detection-demo-yolo26n)
+   - 4.3 [Running your own app](#43-running-your-own-app)
+   - 4.4 [Troubleshooting](#44-troubleshooting)
+
+## 1. Intro
 
 This project shows how to turn a Coralboard SL and the camera reference kit into a standalone AI camera. The board captures images, runs AI models on-device, and shows the results on the 2.8" display. No cloud connection is needed for inference.
 
-The demo captures a photo with the camera module, runs the LiquidAI **LFM2-VL-450M** vision-language model on the Coral NPU, and renders the generated scene description on the display. A live viewfinder runs until a capture is taken.
+The demo captures a photo with the camera module, runs the LiquidAI **LFM2-VL-450M** vision-language model on the Coral NPU, and renders the generated scene description on the display. A live viewfinder runs until a capture is taken. A sibling demo runs **YOLO26n object detection** live on the camera feed ([4.2](#42-object-detection-demo-yolo26n)) - the VLM is not the only thing you can run on this platform.
 
-## What you need
+## 2. Connecting the peripherals
+
+**What you need:**
 
 - Synaptics Coralboard SL
 - The camera reference kit, including the 2.8" display and camera module
 - Micro SD card (16 GB or larger)
 - A computer to flash the image, with [Balena Etcher](https://etcher.balena.io/) installed
 
-## Hardware setup
+**Setup:**
 
 1. Connect the 2.8" DSI display and the camera module to the Coralboard SL as described in the kit documentation.
-2. Insert the micro SD card (flashed in the next step) into the board.
-3. Connect USB-C power. The board boots straight into the demo - no login or serial console is required.
+2. Insert the micro SD card (flashed in [3.1](#31-pre-built-image), or carrying a stock image for [3.2](#32-from-scratch)) into the board.
+3. Connect USB-C power. On the prebuilt image the board boots straight into the demo - no login or serial console is required.
 
-## 1. Flash the prebuilt image
+## 3. Getting the demo running
+
+### 3.1 Pre-built image
 
 1. Download the latest image from [Releases](../../releases): a file named like
    `astra-media-oobe-sl2619-coralboard.rootfs-<TAG>.wic.zip`.
@@ -35,55 +59,48 @@ The demo captures a photo with the camera module, runs the LiquidAI **LFM2-VL-45
    - **Flash!** and wait for validation to complete.
 5. Insert the card into the Coralboard SL and power on.
 
-The image boots automatically (no serial console interaction needed). On first boot the demo preloads the NPU models; the viewfinder appears on the display after roughly 20-30 seconds.
+The image boots automatically (no serial console interaction needed). On first boot the demo preloads the NPU models; the viewfinder appears on the display after roughly 20-30 seconds. Everything - application, Python environment, models - is baked in; the demo service starts at boot. There is nothing to install.
 
-## 2. Use the demo
+### 3.2 From scratch
 
-- The **viewfinder** shows the live camera feed on the 2.8" display.
-- Press the **capture button** to take a photo; the on-device model generates a scene description and renders it on the display.
-- Everything runs locally - the board needs no network connection.
+#### 3.2.1 Intro
 
-## Setting up the demo
+This path starts from a **stock Astra SL image** (no demo baked in) and provisions everything on the board: the 2.8" panel, the demo application, and its Python environment. It assumes an internet connection - the [Coral SL2610 getting-started guide, step 5 "Connect to a network (recommended)"](https://developers.google.com/coral/products/SL2610-get-started#5_connect_to_a_network_recommended) covers how to get the board online.
 
-**A) Prebuilt release image (recommended):** the demo application, the Python environment (all
-dependencies pre-installed into `/home/root/sl2610-vlm-camera/.venv` from pinned wheels carried by
-the image build), and the models are already baked into the image, and the demo service starts
-automatically at boot. There is nothing to install - connect the hardware and power on (see
-[Hardware setup](#hardware-setup)).
+The panel switch alone needs no image hosting and no rebuild: the v2.7.0+ kernel enables `fw_setenv` support, so pointing the stock image at the 2.8" panel is copy the `.dtbo`, set the env, power-cycle ([3.2.4](#324-panel-overlay-dtbo)).
 
-**B) Stock Astra SL image (without the demo), or working from a checkout:** assumes an internet
-connection - the [Coral SL2610 getting-started guide, step 5 "Connect to a network
-(recommended)"](https://developers.google.com/coral/products/SL2610-get-started#5_connect_to_a_network_recommended)
-covers how to get the board online. The application lives at
-`/home/root/sl2610-vlm-camera` and is started by `scene-description.service`:
+#### 3.2.2 File structure
 
-1. Copy (or `git clone --recursive`) this repository to the board at `/home/root/sl2610-vlm-camera`.
-   (Plain clones need `git submodule update --init --recursive` afterwards - the demo code
-   imports from the `torq-examples` submodule.)
-2. Install the Python dependencies into a virtual environment:
-   ```sh
-   python3 -m venv /home/root/sl2610-vlm-camera/.venv
-   /home/root/sl2610-vlm-camera/.venv/bin/pip install -r /home/root/sl2610-vlm-camera/requirements.txt
-   ```
-3. Fetch the LFM2-VL-450M model set with `scene_description/setup_demo.py` (lands under
-   `models/Synaptics/LiquidAI-LFM2-VL-450M/`).
-4. Enable and start the demo service:
-   ```sh
-   systemctl enable --now scene-description.service
-   ```
+| Path | Description |
+| --- | --- |
+| `README.md` | This file |
+| `requirements.txt` | Python dependencies for the demo (pre-installed in the image venv, or pip-installed from scratch - see [3.2.5](#325-installing-the-demo)) |
+| `scene_description/` | The demo application: `run_gui.py` (viewfinder, capture button flow, caption rendering on the 2.8" DSI panel), `run_cli.py` (headless runner), camera/display/button drivers, `setup_demo.py` (model download), `display/` (systemd units + weston config), `overlay/` (panel device-tree overlay for stock images) |
+| `object_detection/` | Sibling demo: live YOLO26n object detection on the camera feed (bounding boxes on the 2.8" DSI panel or a Qt window), `run_cli.py` one-shot runner, `setup_models.py` (model download from `Synaptics/yolov26n_od`), `CUSTOM_APPS.md` (custom-app guide: what the image holds at boot, how to take it over, how to package your own service) |
+| `app_utils/` | Shared helpers used by the demo: camera, display, NPU setup, model paths, dependency checking |
+| `torq-examples/` | **Git submodule** of [synaptics-torq/torq-examples](https://github.com/synaptics-torq/torq-examples) (pinned): the NPU runtime helpers (`utils/`), the LFM2-VL-450M engine (`LiquidAI/`), and the upstream example demos this repo's siblings follow. Model weights are not included; fetch them with each demo's setup script |
 
-The pinned wheels themselves live in the image build, not in this repo: the repo declares
-dependencies, the image ships them (path A) or pip resolves them (path B).
+#### 3.2.3 Cloning the repo
 
-## Getting the 2.8" display and demo working on a stock image
+Get this repository onto the board (via `git`, `adb push`, or a USB stick) at:
 
-The stock Astra image drives the Waveshare 7" panel. To run this demo (or any
-app) on the 2.8" DSI panel from a stock image, provision the panel from Linux
-on the board - no serial console or USB-UART adapter needed. The v2.7.0+
-kernel enables `fw_setenv` support, so the entire switch is copy the `.dtbo`,
-set the env, power-cycle - no image hosting and no rebuild required.
+```
+/home/root/sl2610-vlm-camera
+```
 
-**1. Back up the stock settings** (needed by the switch-back below):
+The demo code imports from the `torq-examples` submodule, so a plain clone needs:
+
+```sh
+git submodule update --init --recursive
+```
+
+(or clone with `git clone --recursive` in the first place).
+
+#### 3.2.4 Panel overlay (dtbo)
+
+The stock Astra image drives the Waveshare 7" panel. Provision the 2.8" DSI panel from Linux on the board - no serial console or USB-UART adapter needed:
+
+**1. Back up the stock settings** (needed by the switch-back in [3.2.7](#327-switching-back-to-the-7-panel-stock)):
 
 ```sh
 cd /home/root/sl2610-vlm-camera/scene_description
@@ -98,16 +115,11 @@ cp overlay/sl2619-coralboard-ws28-panel-overlay.dtbo /boot/
 cp display/weston.ini /etc/xdg/weston/
 ```
 
-**Do not touch the `syna_drm` driver** - no modules-load edits, no late-load
-service. The framebuffer is created by the driver's early probe inside the
-fastlogo handoff window; delaying or blacklisting it blanks the panel until a
-power-cycle. (An earlier revision of these instructions recommended a
-late-load service - a failed experiment, removed here.)
+**Do not touch the `syna_drm` driver** - no modules-load edits, no late-load service. The framebuffer is created by the driver's early probe inside the fastlogo handoff window; delaying or blacklisting it blanks the panel until a power-cycle. (An earlier revision of these instructions recommended a late-load service - a failed experiment, removed here.)
 
-Only the currently booted A/B slot is modified; the other slot stays stock on
-purpose, so a failed boot fails over to a clean slot.
+Only the currently booted A/B slot is modified; the other slot stays stock on purpose, so a failed boot fails over to a clean slot.
 
-**3. Select the 2.8" overlay in U-Boot.**
+**3. Select the 2.8" overlay in U-Boot:**
 
 ```sh
 fw_setenv dtbo sl2619-coralboard-ws28-panel-overlay.dtbo
@@ -115,23 +127,43 @@ fw_setenv preboot ''
 fw_printenv dtbo preboot    # verify: dtbo set, preboot empty
 ```
 
-**4. Power-cycle the board.** Expected: landscape desktop and `Set mode:
-480x640` in dmesg. The `.dtbo` is the dtc-compiled form of
-`overlay/sl2619-coralboard-ws28-panel-overlay.dtso` (board-verified).
+**4. Power-cycle the board.** Expected: landscape desktop and `Set mode: 480x640` in dmesg. The `.dtbo` is the dtc-compiled form of `overlay/sl2619-coralboard-ws28-panel-overlay.dtso` (board-verified).
 
-**5. Run the demo** (app + venv per [Setting up the demo](#setting-up-the-demo)):
+#### 3.2.5 Installing the demo
+
+Install the Python dependencies into a virtual environment (the pinned wheels live in the image build, not in this repo; from scratch, pip resolves them):
+
+```sh
+python3 -m venv /home/root/sl2610-vlm-camera/.venv
+/home/root/sl2610-vlm-camera/.venv/bin/pip install -r /home/root/sl2610-vlm-camera/requirements.txt
+```
+
+Fetch the model set (lands under `models/Synaptics/LiquidAI-LFM2-VL-450M/`):
+
+```sh
+cd /home/root/sl2610-vlm-camera/scene_description
+python3 setup_demo.py
+```
+
+#### 3.2.6 Starting the demo
+
+Enable the demo service:
+
+```sh
+systemctl enable --now scene-description.service
+```
+
+Or run it by hand (the 2.8" path renders straight to the panel framebuffer, no compositor, so stop the desktop first; only one process at a time may drive the panel, the camera or the NPU):
 
 ```sh
 systemctl stop weston
-python3 run_gui.py --display ws-2.8-inch --prompt prompt.txt
+cd /home/root/sl2610-vlm-camera/scene_description
+/home/root/sl2610-vlm-camera/.venv/bin/python run_gui.py --display ws-2.8-inch --prompt prompt.txt
 ```
 
-The 2.8" path renders straight to the panel framebuffer (no compositor), so
-only one process at a time may drive the panel, the camera or the NPU. The
-physical capture button (Coralboard GPIO `gpiochip5:10`) is wired
-automatically - no flag needed.
+The physical capture button (Coralboard GPIO `gpiochip5:10`) is wired automatically - no flag needed.
 
-### Switching back to the 7" panel (stock)
+#### 3.2.7 Switching back to the 7" panel (stock)
 
 ```sh
 fw_setenv dtbo ''
@@ -139,27 +171,36 @@ fw_setenv preboot show_logo
 cp /home/root/weston.ini.stock /etc/xdg/weston/weston.ini
 ```
 
+then power-cycle. The 7" panel is the image default, so this returns the board to stock behavior.
 
-then power-cycle. The 7" panel is the image default, so this returns the board
-to stock behavior.
+## 4. User guide
 
-## Repository contents
+### 4.1 Scene description demo
 
-| Path | Description |
-| --- | --- |
-| `README.md` | This file |
-| `requirements.txt` | Python dependencies for the demo (pre-installed in the image venv, or pip-installed from scratch - see Setting up the demo) |
-| `scene_description/` | The demo application: `run_gui.py` (viewfinder, capture button flow, caption rendering on the 2.8" DSI panel), `run_cli.py` (headless runner), camera/display/button drivers, `setup_demo.py` (model download), `display/` (systemd units + weston config), `overlay/` (panel device-tree overlay for stock images) |
-| `object_detection/` | Sibling demo: live YOLO26n object detection on the camera feed (bounding boxes on the 2.8" DSI panel or a Qt window), `run_cli.py` one-shot runner, `setup_models.py` (model download from `Synaptics/yolov26n_od`), `CUSTOM_APPS.md` (custom-app guide: what the image holds at boot, how to take it over, how to package your own service) |
-| `app_utils/` | Shared helpers used by the demo: camera, display, NPU setup, model paths, dependency checking |
-| `torq-examples/` | **Git submodule** of [synaptics-torq/torq-examples](https://github.com/synaptics-torq/torq-examples) (pinned): the NPU runtime helpers (`utils/`), the LFM2-VL-450M engine (`LiquidAI/`), and the upstream example demos this repo's siblings follow. Model weights are not included; fetch them with each demo's setup script |
+- The **viewfinder** shows the live camera feed on the 2.8" display.
+- Press the **capture button** to take a photo; the on-device model generates a scene description and renders it on the display. The next button press returns to the viewfinder.
+- Everything runs locally - the board needs no network connection at run time.
+- Headless: `run_cli.py --image <file>` describes an image without a display.
 
-## Troubleshooting
+### 4.2 Object detection demo (YOLO26n)
+
+The sibling demo in `object_detection/` runs live object detection on the camera feed:
+
+```sh
+cd /home/root/sl2610-vlm-camera/object_detection
+/home/root/sl2610-vlm-camera/.venv/bin/python setup_models.py   # one-time, ~3 MB
+/home/root/sl2610-vlm-camera/.venv/bin/python run_gui.py --display ws-2.8-inch
+# or one-shot: run_cli.py --image <file> [--save-image]
+```
+
+Bounding boxes render over the live feed; the capture button saves the annotated frame to `/home/root/od_capture.jpg`. Inference runs on the NPU with the `cpu` buffer allocator by default (`--tda cpu`); see the directory's README for details.
+
+### 4.3 Running your own app
+
+Building something on this platform instead of running a shipped demo? See [`object_detection/CUSTOM_APPS.md`](object_detection/CUSTOM_APPS.md): what the image holds at boot (framebuffer, compositor, NPU, camera ownership), how to take it over, and how to package your own work as a systemd service.
+
+### 4.4 Troubleshooting
 
 - **No display output:** check the display cable seating, then look at `/home/root/run_gui.log` (via `adb` or a serial console) for the application state.
 - **Board does not boot from the card:** connect a USB-to-serial adapter (115200 baud) and check the boot log; older images may require typing `bootmmc` at the u-boot prompt.
 - **Logs and shell access:** `adb` is available over USB on the released images; the demo service is `scene-description.service` (`systemctl status scene-description`).
-
-## Documentation
-
-- Blog post: Build Your Own AI-Powered Camera with Coralboard SL (LINK-TO-COME)
