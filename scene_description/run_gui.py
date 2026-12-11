@@ -128,6 +128,12 @@ class CameraApp(QWidget):
         self._dots_timer.setInterval(350)
         self._dots_timer.timeout.connect(self._tick_dots)
 
+        # Preload the model BEFORE the camera starts: when the NPU dmabuf
+        # allocation overlaps the ISP's CMA buffers the two collide and the
+        # kernel OOM-kills the process (verified on the 2GB SL board).
+        if dsi:
+            threading.Thread(target=self._preload_model, daemon=True).start()
+
         self._preview_thread = threading.Thread(target=self._preview_loop, daemon=True)
         self._preview_thread.start()
 
@@ -153,9 +159,6 @@ class CameraApp(QWidget):
         else:
             self._dsi_panel = None
 
-        if dsi:
-            # model resident from the start: first capture is instant
-            threading.Thread(target=self._preload_model, daemon=True).start()
 
     def _preload_model(self):
         import dsi_camera
