@@ -121,7 +121,7 @@ class DetectionApp(QWidget):
         if self._button is not None:
             threading.Thread(target=self._button_loop, daemon=True).start()
 
-        self._dsi_panel = framebuffer
+        self._framebuffer = framebuffer
 
     def _init_ui(self):
         self.setWindowTitle("Object Detection — Astra SL2610")
@@ -258,15 +258,15 @@ class DetectionApp(QWidget):
 
     def closeEvent(self, event):
         self._running = False
-        if self._dsi_panel is not None:
-            self._dsi_panel.close()
+        if self._framebuffer is not None:
+            self._framebuffer.close()
         super().closeEvent(event)
 
     def _show_image(self, bgr_frame):
-        if self._dsi_panel is not None:
+        if self._framebuffer is not None:
             # canvas-space frame -> 90CW -> physical fb (the scene demo's
             # write_logical transform for live frames)
-            self._dsi_panel.show_frame(cv2.rotate(bgr_frame, cv2.ROTATE_90_CLOCKWISE))
+            self._framebuffer.show_frame(cv2.rotate(bgr_frame, cv2.ROTATE_90_CLOCKWISE))
             return
         h, w = bgr_frame.shape[:2]
         rgb = cv2.cvtColor(bgr_frame, cv2.COLOR_BGR2RGB)

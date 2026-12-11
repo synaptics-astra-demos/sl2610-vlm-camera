@@ -152,12 +152,12 @@ class CameraApp(QWidget):
 
         if panel_mode:
             # raw-fb panel: the screen is framebuffer, Qt stays offscreen (logic only)
-            self._dsi_panel = framebuffer
-            if self._dsi_panel is None:
+            self._framebuffer = framebuffer
+            if self._framebuffer is None:
                 import framebuffer as framebuffer_mod
-                self._dsi_panel = framebuffer_mod.FrameBuffer()
+                self._framebuffer = framebuffer_mod.FrameBuffer()
         else:
-            self._dsi_panel = None
+            self._framebuffer = None
 
 
     def _preload_model(self):
@@ -404,7 +404,7 @@ class CameraApp(QWidget):
                             self._last_display = frame
                             # write straight to the panel with the original demo's
                             # exact transform: logical canvas -> 90CW -> physical fb
-                            self._dsi_panel.show_frame(_cv2.rotate(frame, _cv2.ROTATE_90_CLOCKWISE))
+                            self._framebuffer.show_frame(_cv2.rotate(frame, _cv2.ROTATE_90_CLOCKWISE))
                     elif not no_cam_shown:
                         # staged message: while the 15 s retry policy is still
                         # young the camera is STARTING, not missing
@@ -415,7 +415,7 @@ class CameraApp(QWidget):
                         else:
                             title, sub = ("CAMERA STARTING",
                                           "waiting for ov5647 (attempt %d)" % cam_fails)
-                        self._dsi_panel.update(panel_ui.status_frame(title, sub))
+                        self._framebuffer.update(panel_ui.status_frame(title, sub))
                         no_cam_shown = True
                     fps_frames += 1
                     if fps_frames % 30 == 0:
@@ -452,8 +452,8 @@ class CameraApp(QWidget):
 
     def closeEvent(self, event):
         self._running = False
-        if self._dsi_panel is not None:
-            self._dsi_panel.close()
+        if self._framebuffer is not None:
+            self._framebuffer.close()
         # Release the NPU contexts unless an inference is mid-flight (process exit frees them anyway).
         if self._vl_lock.acquire(blocking=False):
             try:
@@ -465,10 +465,10 @@ class CameraApp(QWidget):
         super().closeEvent(event)
 
     def _show_image(self, bgr_frame):
-        if self._dsi_panel is not None:
+        if self._framebuffer is not None:
             # canvas-space frame -> 90CCW -> physical fb (the original
             # demo's write_logical); aligns exactly with the viewfinder
-            self._dsi_panel.update(bgr_frame)
+            self._framebuffer.update(bgr_frame)
             return
         h, w = bgr_frame.shape[:2]
         rgb = cv2.cvtColor(bgr_frame, cv2.COLOR_BGR2RGB)
