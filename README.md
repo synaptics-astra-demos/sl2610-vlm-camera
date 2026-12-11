@@ -64,13 +64,8 @@ The image boots automatically: everything - application, Python environment, mod
 
 #### 3.2.1 Intro
 
-This path starts from a stock Astra SL image. This assumes you already have
-the stock image and are familiar with Coral. If you're brand new to Coral, we
-recommend you read the [Getting started](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started) guide before following
-these instructions; the [user guide](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/user-guide)
-covers the board in more detail. These steps assume an image is already
-running on the board, `adb` is installed on your computer, and the board can
-reach the internet.
+> [!IMPORTANT]
+> **This section assumes** you already have the stock image and are familiar with Coral: an image running on the board, `adb` installed on your computer, and the board able to reach the internet. If you're brand new to Coral, we recommend you read the [Getting started](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started) guide before following these instructions; the [user guide](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/user-guide) covers the board in more detail.
 
 There are 4 steps to run the demo on a stock Coralboard:
 
