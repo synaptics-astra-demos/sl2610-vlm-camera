@@ -1,4 +1,4 @@
-"""dsi_panel.py - Waveshare 2.8" DSI panel driver, as a small library.
+"""framebuffer.py - Waveshare 2.8" panel driver, as a small library.
 
 The glass is 480x640 portrait (XRGB8888, 32 bpp, via /dev/fb0). The demo
 works in a 640x480 landscape "logical" canvas; update() performs the
@@ -6,7 +6,7 @@ rotation to the physical frame.
 
 Usage:
 
-    panel = DsiPanel()
+    panel = FrameBuffer()
     panel.show_frame(panel.camera_frame(raw_bgr))    # fast full-frame path
     canvas = panel.canvas()                          # fresh logical canvas
     cv2.putText(canvas, "hello", (10, 30),
@@ -27,14 +27,14 @@ import cv2
 import numpy as np
 
 
-class DsiPanel:
+class FrameBuffer:
     PHYS_W, PHYS_H = 480, 640          # fb0 orientation (portrait glass)
     LOGICAL_W, LOGICAL_H = 640, 480    # demo canvas orientation (landscape)
     FB_PATH = "/dev/fb0"
     SYSFS = "/sys/class/graphics/fb0"
 
     def __init__(self, fb_path=FB_PATH, quiet_ttys=True, log=print):
-        # Panel-optional: if fb0 is missing or not the expected 2.8" DSI
+        # Panel-optional: if fb0 is missing or not the expected 2.8" 
         # panel, the demo continues headless (all draw calls become no-ops).
         import mmap as mmapmod
         self.active = False
@@ -59,7 +59,7 @@ class DsiPanel:
             if self.fd >= 0:
                 os.close(self.fd)
             self.fd = -1
-            log("DSI panel was not found - continuing without display")
+            log("panel was not found - continuing without display")
             return
         if quiet_ttys:
             # fbcon (login prompt on tty1) shares this fb and its blinking
@@ -95,8 +95,8 @@ class DsiPanel:
         optional extra rotate (0/90/180/270) -> physical fb orientation
         (640, 480, 3). Non-zero rotates yield portrait, which is stretched
         to fit the landscape frame."""
-        w, h = DsiPanel.PHYS_W, DsiPanel.PHYS_H
-        cw, ch = DsiPanel.LOGICAL_W, DsiPanel.LOGICAL_H
+        w, h = FrameBuffer.PHYS_W, FrameBuffer.PHYS_H
+        cw, ch = FrameBuffer.LOGICAL_W, FrameBuffer.LOGICAL_H
         v = cv2.flip(frame_bgr, 0)
         if rotate == 90:
             v = cv2.rotate(v, cv2.ROTATE_90_CLOCKWISE)

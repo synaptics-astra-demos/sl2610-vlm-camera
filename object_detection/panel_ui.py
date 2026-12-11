@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright © 2026 Synaptics Incorporated.
 
-"""2.8" DSI panel UI drawing for run_gui.py --dsi mode.
+"""2.8" panel UI drawing for run_gui.py panel mode.
 
 Full-screen 640x480 frames with the classic viewfinder look: PHOTO TAKEN
 confirmation box, progress bar, and the caption footer band over the

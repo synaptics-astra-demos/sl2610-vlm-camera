@@ -94,11 +94,11 @@ def load_vl(models_dir):
 
 
 class CameraApp(QWidget):
-    def __init__(self, camera, models_dir, prompt, rotate=0, window_size=None, dsi=False, dsi_panel=None):
+    def __init__(self, camera, models_dir, prompt, rotate=0, window_size=None, panel_mode=False, framebuffer=None):
         super().__init__()
         self._window_size = window_size
         self._button = None
-        self._dsi = dsi
+        self._panel_mode = panel_mode
         self._capturing = False
         self.camera = camera
         self.rotate = rotate
@@ -114,7 +114,7 @@ class CameraApp(QWidget):
         self._frozen_base = None
         self._init_ui()
         self.signals.update_image.connect(self._show_image)
-        if not self._dsi:
+        if not self._panel_mode:
             self.signals.update_description.connect(self.description_label.setText)
             self.signals.set_button_enabled.connect(self.capture_btn.setEnabled)
             self.signals.update_stage.connect(self._set_stage)
@@ -131,7 +131,7 @@ class CameraApp(QWidget):
         # Preload the model BEFORE the camera starts: when the NPU dmabuf
         # allocation overlaps the ISP's CMA buffers the two collide and the
         # kernel OOM-kills the process (verified on the 2GB SL board).
-        if dsi:
+        if panel_mode:
             threading.Thread(target=self._preload_model, daemon=True).start()
 
         self._preview_thread = threading.Thread(target=self._preview_loop, daemon=True)
@@ -150,28 +150,28 @@ class CameraApp(QWidget):
             self.signals.button_pressed.connect(self._on_capture)
             threading.Thread(target=self._button_loop, daemon=True).start()
 
-        if dsi:
-            # raw-fb panel: the screen is dsi_panel, Qt stays offscreen (logic only)
-            self._dsi_panel = dsi_panel
+        if panel_mode:
+            # raw-fb panel: the screen is framebuffer, Qt stays offscreen (logic only)
+            self._dsi_panel = framebuffer
             if self._dsi_panel is None:
-                import dsi_panel as dsi_panel_mod
-                self._dsi_panel = dsi_panel_mod.DsiPanel()
+                import framebuffer as framebuffer_mod
+                self._dsi_panel = framebuffer_mod.FrameBuffer()
         else:
             self._dsi_panel = None
 
 
     def _preload_model(self):
-        import dsi_camera
+        import capture
         with self._vl_lock:
             if self._vl is None:
                 self._vl = load_vl(self.models_dir)
-                dsi_camera.log("model: ready (preloaded)")
+                capture.log("model: ready (preloaded)")
 
     def _init_ui(self):
         self.setWindowTitle("Scene Description — Astra SL2610")
         w, h = self._window_size or (WINDOW_W, WINDOW_H)
         self.resize(w, h)
-        if self._dsi:
+        if self._panel_mode:
             self.setWindowFlags(Qt.WindowType.FramelessWindowHint)
         self.setStyleSheet("background-color: #000000;")
 
@@ -186,7 +186,7 @@ class CameraApp(QWidget):
         self.image_label.setStyleSheet("background-color: #000000; color: #444444; font-size: 15px;")
         layout.addWidget(self.image_label)
 
-        if self._dsi:
+        if self._panel_mode:
             return  # full-screen viewfinder: no bottom bar, no touch shutter
 
         # Bottom bar — dark strip like the Android camera controls area
@@ -248,7 +248,7 @@ class CameraApp(QWidget):
         layout.addWidget(bottom_bar)
 
     def _on_capture(self):
-        if self._dsi:
+        if self._panel_mode:
             if self._frozen:
                 if self._capturing:
                     return  # inference in flight: ignore
@@ -258,11 +258,11 @@ class CameraApp(QWidget):
                 return
         elif self._frozen or self._last_frame is None:
             return
-        if not self._dsi:
+        if not self._panel_mode:
             self.capture_btn.setEnabled(False)
         self._frozen = True
         self._capturing = True
-        if not self._dsi:
+        if not self._panel_mode:
             self.description_label.setText("")
             self._stage_text = "Preparing photo"
             self._dots_phase = 0
@@ -270,40 +270,40 @@ class CameraApp(QWidget):
             self.status_label.setVisible(True)
             self._dots_timer.start()
         else:
-            import dsi_camera
-            import dsi_ui
+            import capture
+            import panel_ui
             base = self._last_display if self._last_display is not None else self._last_frame
             try:
                 # original canvas space: the old demo drew on 90CW(fb-frame) == ROTATE_180(display)
                 base = cv2.rotate(base, cv2.ROTATE_180)
-                self._frozen_base = dsi_ui.photo_panel(base)
+                self._frozen_base = panel_ui.photo_panel(base)
             except Exception as exc:
                 # a UI bug must never take the process down
-                dsi_camera.log("capture: panel build ERROR %r" % exc)
+                capture.log("capture: panel build ERROR %r" % exc)
                 self._frozen_base = base
-            dsi_ui.draw_bar(self._frozen_base, .03)
-            dsi_camera.log("capture: photo taken")
+            panel_ui.draw_bar(self._frozen_base, .03)
+            capture.log("capture: photo taken")
             self.signals.update_image.emit(self._frozen_base.copy())
         threading.Thread(target=self._describe_then_resume, args=(self._last_frame,), daemon=True).start()
 
     def _describe_then_resume(self, frame):
-        import dsi_ui
+        import panel_ui
         try:
-            if self._dsi:
+            if self._panel_mode:
                 # original demo's model input: horizontal flip of the WB frame
                 frame = cv2.flip(frame, 1)
             square = _center_crop_square(frame)
             resized = cv2.resize(square, (VISION_INPUT_SIZE, VISION_INPUT_SIZE), interpolation=cv2.INTER_AREA)
             cv2.imwrite(CAPTURE_IMAGE_PATH, resized)
-            if self._dsi:
-                dsi_ui.draw_bar(self._frozen_base, .35)
+            if self._panel_mode:
+                panel_ui.draw_bar(self._frozen_base, .35)
                 self.signals.update_image.emit(self._frozen_base.copy())
             with self._vl_lock:
                 if self._vl is None:
                     self.signals.update_stage.emit("Loading model")
                     self._vl = load_vl(self.models_dir)
                 self.signals.update_stage.emit("Looking at the image")
-                if self._dsi:
+                if self._panel_mode:
                     # animate the bar while the encoder runs (the original
                     # demo's progress behavior), then finish it
                     enc_done = threading.Event()
@@ -316,45 +316,45 @@ class CameraApp(QWidget):
                     t0 = time.time()
                     while not enc_done.wait(0.05):
                         f = min(.98, (time.time() - t0) / 3.0)
-                        dsi_ui.draw_bar(self._frozen_base, f)
+                        panel_ui.draw_bar(self._frozen_base, f)
                         self.signals.update_image.emit(self._frozen_base.copy())
                 else:
                     self._vl.encode_image(resized)
-                if self._dsi:
-                    dsi_ui.draw_bar(self._frozen_base, 1.0)
+                if self._panel_mode:
+                    panel_ui.draw_bar(self._frozen_base, 1.0)
                     self.signals.update_image.emit(self._frozen_base.copy())
                 self.signals.update_stage.emit("Writing description")
-                import dsi_camera
-                dsi_camera.log("capture: encoding done, generating description")
+                import capture
+                capture.log("capture: encoding done, generating description")
                 description = ""
                 for chunk in self._vl.infer_stream(self.prompt):
                     description += chunk
                     self.signals.update_description.emit(description.strip())
-                    if self._dsi:
-                        self.signals.update_image.emit(dsi_ui.draw_caption(
+                    if self._panel_mode:
+                        self.signals.update_image.emit(panel_ui.draw_caption(
                             self._frozen_base, description.strip(),
                             str(Path(CAPTURE_IMAGE_PATH).resolve())))
-            import dsi_camera
-            dsi_camera.log("capture: %s" % (description.strip() or "(no description)"))
+            import capture
+            capture.log("capture: %s" % (description.strip() or "(no description)"))
             self.signals.update_description.emit(description.strip() or "(no description)")
-            if self._dsi and not description.strip():
-                self.signals.update_image.emit(dsi_ui.draw_caption(
+            if self._panel_mode and not description.strip():
+                self.signals.update_image.emit(panel_ui.draw_caption(
                     self._frozen_base, "(no description)", str(Path(CAPTURE_IMAGE_PATH).resolve())))
         except Exception as exc:
-            import dsi_camera
-            dsi_camera.log("capture: ERROR %r" % exc)
+            import capture
+            capture.log("capture: ERROR %r" % exc)
             self.signals.update_description.emit(f"Error: {exc}")
-            if self._dsi:
-                self.signals.update_image.emit(dsi_ui.draw_caption(self._frozen_base, f"Error: {exc}", ""))
+            if self._panel_mode:
+                self.signals.update_image.emit(panel_ui.draw_caption(self._frozen_base, f"Error: {exc}", ""))
         finally:
             self.signals.inference_finished.emit()
             self._capturing = False
-        if not self._dsi:
+        if not self._panel_mode:
             time.sleep(CAPTURE_HOLD_SECONDS)
             self._frozen = False
             self.signals.update_description.emit("")
             self.signals.set_button_enabled.emit(True)
-        # DSI mode holds the caption until the next button press
+        #  mode holds the caption until the next button press
 
     def _tick_dots(self):
         self._dots_phase = (self._dots_phase + 1) % 4
@@ -379,11 +379,11 @@ class CameraApp(QWidget):
 
     def _preview_loop(self):
         frame_interval = 1.0 / PREVIEW_FPS
-        if self._dsi:
+        if self._panel_mode:
             import cv2 as _cv2
-            import dsi_camera
-            import dsi_ui
-            cam = dsi_camera.DsiCamera(self.camera, width=CAMERA_WIDTH,
+            import capture
+            import panel_ui
+            cam = capture.CaptureCamera(self.camera, width=CAMERA_WIDTH,
                                        height=CAMERA_HEIGHT, gain=512)
             no_cam_shown = False
             cam_fails = 0
@@ -415,12 +415,12 @@ class CameraApp(QWidget):
                         else:
                             title, sub = ("CAMERA STARTING",
                                           "waiting for ov5647 (attempt %d)" % cam_fails)
-                        self._dsi_panel.update(dsi_ui.status_frame(title, sub))
+                        self._dsi_panel.update(panel_ui.status_frame(title, sub))
                         no_cam_shown = True
                     fps_frames += 1
                     if fps_frames % 30 == 0:
-                        import dsi_camera as _dc
-                        import dsi_ui as _dui
+                        import capture as _dc
+                        import panel_ui as _dui
                         _dc.log("viewfinder: %.1f fps on panel (%dx%d full screen)"
                                 % (fps_frames / max(0.001, time.time() - fps_t0), _dui.CW, _dui.CH))
                         fps_frames = 0
@@ -485,10 +485,10 @@ def parse_args():
     parser.add_argument("--camera-device", default="auto", help="Camera device, e.g. /dev/video0, or 'auto' to pick the first camera found (default: %(default)s)")
     parser.add_argument("--rotate", type=int, choices=[0, 90, 180, 270], default=0, help="Rotate the camera feed (degrees clockwise, default: %(default)s); use 180 if the camera is mounted upside down")
     parser.add_argument("--no-refresh", action="store_true", help="Skip the model freshness check (offline runs)")
-    parser.add_argument("--window-size", help="Window size as WxH, e.g. 640x480 for the 2.8in DSI panel (default: the orientation-specific size)")
+    parser.add_argument("--window-size", help="Window size as WxH, e.g. 640x480 for the 2.8in panel (default: the orientation-specific size)")
     parser.add_argument("--display", choices=["ws-7-inch", "ws-2.8-inch"],
                         default="ws-7-inch",
-                        help="target panel: 'ws-7-inch' Waveshare 7in HDMI LCD (default, Wayland/Qt) or 'ws-2.8-inch' Waveshare 2.8in DSI LCD (full-screen viewfinder, PHOTO TAKEN/caption UI, model preloaded at start)")
+                        help="target panel: 'ws-7-inch' Waveshare 7in HDMI LCD (default, Wayland/Qt) or 'ws-2.8-inch' Waveshare 2.8in  LCD (full-screen viewfinder, PHOTO TAKEN/caption UI, model preloaded at start)")
     return parser.parse_args()
 
 
@@ -507,11 +507,11 @@ def _resolve_prompt(value):
 
 def main():
     args = parse_args()
-    args.dsi = args.display == "ws-2.8-inch"
+    args.panel_mode = args.display == "ws-2.8-inch"
     args.prompt = _resolve_prompt(args.prompt)
 
     dsi_panel_inst = None
-    if args.dsi:
+    if args.panel_mode:
         # raw-fb panel: no compositor involved (Qt runs headless as logic only).
         # Take over the screen immediately so boot never shows a black panel:
         # the status frame stays up until the first preview frame is drawn.
@@ -520,20 +520,20 @@ def main():
         os.environ["QT_QPA_PLATFORM"] = "minimal"
         os.environ.setdefault("QT_QPA_PLATFORM_PLUGIN_PATH",
                               "/usr/lib/plugins/platforms")
-        import dsi_camera
-        import dsi_panel
-        import dsi_ui
-        dsi_camera.log("prompt: %r" % args.prompt)
-        dsi_panel_inst = dsi_panel.DsiPanel()
-        dsi_panel_inst.update(dsi_ui.status_frame("STARTING", "loading model and camera"))
+        import capture
+        import framebuffer
+        import panel_ui
+        capture.log("prompt: %r" % args.prompt)
+        dsi_panel_inst = framebuffer.FrameBuffer()
+        dsi_panel_inst.update(panel_ui.status_frame("STARTING", "loading model and camera"))
 
     try:
         camera = resolve_camera_device(args.camera_device)
     except CameraError as exc:
         print(f"ERROR: {exc}")
         if dsi_panel_inst is not None:
-            import dsi_ui
-            dsi_panel_inst.update(dsi_ui.status_frame("CAMERA NOT FOUND", str(exc)))
+            import panel_ui
+            dsi_panel_inst.update(panel_ui.status_frame("CAMERA NOT FOUND", str(exc)))
         sys.exit(1)
     print(f"Camera: {camera}")
 
@@ -544,7 +544,7 @@ def main():
 
     setup_npu_for_inference()
 
-    if not args.dsi:
+    if not args.panel_mode:
         enable_wayland_display()
         os.environ["WESTON_DISABLE_GBM_MODIFIERS"] = "true"
         os.environ["QT_QPA_PLATFORM"] = "wayland"
@@ -553,13 +553,13 @@ def main():
     if args.window_size:
         w, h = args.window_size.lower().split("x")
         window_size = (int(w), int(h))
-    if args.dsi and window_size is None:
+    if args.panel_mode and window_size is None:
         window_size = (640, 480)
 
     app = QApplication(sys.argv)
     window = CameraApp(camera, args.models, args.prompt, args.rotate,
-                       window_size=window_size, dsi=args.dsi,
-                       dsi_panel=dsi_panel_inst)
+                       window_size=window_size, panel_mode=args.panel_mode,
+                       framebuffer=dsi_panel_inst)
     window.show()
     sys.exit(app.exec())
 

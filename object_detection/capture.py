@@ -221,7 +221,7 @@ class GainController:
 
 # ------------------------------------------------------------ policy ------
 
-class DsiCamera:
+class CaptureCamera:
     """Owns the capture device + grabber and applies the dead-stream policy:
 
       * no fresh frame for 2.5 s  -> the stream is dead; tear it down

@@ -42,7 +42,7 @@ how you can deploy an object detection model (YOLO26n) on the same camera.
 **Setup:**
 
 1. Connect the camera module to the Coralboard SL as described in the kit documentation.
-2. Connect the 2.8" DSI display ([how to attach the MIPI DSI display](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/user-guide#attach-mipi-dsi-display-optional)) as described in the kit documentation. Pinouts and GPIO details are in the [datasheet](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/datasheet).
+2. Connect the 2.8" display ([how to attach the MIPI display](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/user-guide#attach-mipi-dsi-display-optional)) as described in the kit documentation. Pinouts and GPIO details are in the [datasheet](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/datasheet).
 
 ## 3. Running the demo
 
@@ -84,8 +84,8 @@ panel is copy the `.dtbo`, set the env, power-cycle ([3.2.4](#324-panel-overlay-
 | --- | --- |
 | `README.md` | This file |
 | `requirements.txt` | Python dependencies for the demo (pre-installed in the image venv, or pip-installed from scratch - see [3.2.5](#325-installing-packages-and-models)) |
-| `scene_description/` | The demo application: `run_gui.py` (viewfinder, capture button flow, caption rendering on the 2.8" DSI panel), `run_cli.py` (headless runner), camera/display/button drivers, `setup_demo.py` (model download), `display/` (systemd units + weston config), `overlay/` (panel device-tree overlay for stock images) |
-| `object_detection/` | Sibling demo: live YOLO26n object detection on the camera feed (bounding boxes on the 2.8" DSI panel or a Qt window), `run_cli.py` one-shot runner, `setup_models.py` (model download from `Synaptics/yolov26n_od`), `CUSTOM_APPS.md` (custom-app guide: what the image holds at boot, how to take it over, how to package your own service) |
+| `scene_description/` | The demo application: `run_gui.py` (viewfinder, capture button flow, caption rendering on the 2.8" panel), `run_cli.py` (headless runner), camera/display/button drivers, `setup_demo.py` (model download), `display/` (systemd units + weston config), `overlay/` (panel device-tree overlay for stock images) |
+| `object_detection/` | Sibling demo: live YOLO26n object detection on the camera feed (bounding boxes on the 2.8" panel or a Qt window), `run_cli.py` one-shot runner, `setup_models.py` (model download from `Synaptics/yolov26n_od`), `CUSTOM_APPS.md` (custom-app guide: what the image holds at boot, how to take it over, how to package your own service) |
 | `app_utils/` | Shared helpers used by the demo: camera, display, NPU setup, model paths, dependency checking |
 | `torq-examples/` | **Git submodule** of [synaptics-torq/torq-examples](https://github.com/synaptics-torq/torq-examples) (pinned): the NPU runtime helpers (`utils/`), the LFM2-VL-450M engine (`LiquidAI/`), and the upstream example demos this repo's siblings follow. Model weights are not included; fetch them with each demo's setup script |
 
@@ -182,10 +182,10 @@ Then power-cycle.
 
 **Software flow** - what runs where:
 
-- **Entry** - `run_gui.py::main()`: sets `QT_QPA_PLATFORM=offscreen` (Qt is logic only), creates the raw-framebuffer panel writer (`dsi_panel.DsiPanel`), resolves the camera, raises the NPU clocks, and starts `CameraApp`. The unit in `display/scene_description_dsi.service` launches exactly this command at boot.
-- **Viewfinder** - `CameraApp._preview_loop()`: on the DSI path each frame comes from `dsi_camera.DsiCamera.read()` (white-balance-corrected, with the dead-stream/reopen policy), gets oriented, and goes to the panel via `DsiPanel.show_frame()`; the desktop path streams `app_utils.camera.Camera` frames into a Qt label instead.
-- **Capture** - the physical button (`button.py`, GPIO `gpiochip5:10`) or the on-screen shutter calls `_on_capture()`, which freezes the current frame and, on the panel, dims it behind a progress bar (`dsi_ui.draw_bar`).
-- **Caption** - `_describe_then_resume()`: center-crops the frozen frame to a square, resizes to 256x256, runs the vision encoder (`LFM2VL.encode_image()`), then streams the caption token by token (`LFM2VL.infer_stream(prompt)`), redrawing each chunk on the frozen photo with `dsi_ui.draw_caption()`. The engine (`torq-examples/LiquidAI/LiquidAI-LFM2-VL-450M`) wraps the W8 VMFB model set on the NPU.
+- **Entry** - `run_gui.py::main()`: sets `QT_QPA_PLATFORM=offscreen` (Qt is logic only), creates the raw-framebuffer panel writer (`framebuffer.FrameBuffer`), resolves the camera, raises the NPU clocks, and starts `CameraApp`. The unit in `display/scene_description.service` launches exactly this command at boot.
+- **Viewfinder** - `CameraApp._preview_loop()`: on the path each frame comes from `capture.CaptureCamera.read()` (white-balance-corrected, with the dead-stream/reopen policy), gets oriented, and goes to the panel via `FrameBuffer.show_frame()`; the desktop path streams `app_utils.camera.Camera` frames into a Qt label instead.
+- **Capture** - the physical button (`button.py`, GPIO `gpiochip5:10`) or the on-screen shutter calls `_on_capture()`, which freezes the current frame and, on the panel, dims it behind a progress bar (`panel_ui.draw_bar`).
+- **Caption** - `_describe_then_resume()`: center-crops the frozen frame to a square, resizes to 256x256, runs the vision encoder (`LFM2VL.encode_image()`), then streams the caption token by token (`LFM2VL.infer_stream(prompt)`), redrawing each chunk on the frozen photo with `panel_ui.draw_caption()`. The engine (`torq-examples/LiquidAI/LiquidAI-LFM2-VL-450M`) wraps the W8 VMFB model set on the NPU.
 - **Prompt** - `prompt.txt` holds the instruction sent with every capture ("Describe the image in one sentence:"); the service passes it via `--prompt`, and `run_gui.py` accepts either a literal string or a path.
 - **Model setup** - `setup_demo.py` downloads the LFM2-VL-450M VMFB set into `models/Synaptics/LiquidAI-LFM2-VL-450M/`.
 

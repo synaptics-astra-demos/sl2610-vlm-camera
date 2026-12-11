@@ -1,5 +1,5 @@
 [Unit]
-Description=Scene description on the 2.8" DSI panel (run_gui.py --dsi, raw framebuffer)
+Description=Scene description on the 2.8" panel (raw framebuffer)
 After=multi-user.target
 
 [Service]

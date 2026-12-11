@@ -24,7 +24,7 @@ systemctl list-units --state=running      # everything else that is up
 | `/dev/fb0` (the panel) | whichever process writes it — the demo, or weston | only one writer at a time; two writers = corrupt/blank panel |
 | weston (Wayland compositor) | stopped by the demo's `ExecStartPre` | your Qt/Wayland app needs it; a raw-fb app does not |
 | the NPU | the demo's inference loop | the runtime is **single-flow**: one inference context at a time |
-| the CSI camera (`ov5647`) | the demo's `DsiCamera` | one opener at a time; second opener fails or gets stale frames |
+| the CSI camera (`ov5647`) | the demo's `CaptureCamera` | one opener at a time; second opener fails or gets stale frames |
 
 Check who holds what yourself:
 
@@ -72,7 +72,7 @@ $VENV setup_models.py
 # one-shot detection, no panel involved:
 $VENV run_cli.py --image path/to.jpg          # or --camera-device auto
 
-# live viewfinder on the 2.8" DSI panel:
+# live viewfinder on the 2.8" panel:
 $VENV run_gui.py --display ws-2.8-inch
 ```
 
@@ -82,9 +82,9 @@ Two environment facts that will bite you otherwise:
   faults in XRAM (`xram_write: accessing memory out of bounds`) with
   torq_runtime 2.3.0 + the current `yolo26n_npu.vmfb`. Inference still runs on
   the NPU either way — the flag only picks where buffers live.
-- **Qt on the DSI panel runs offscreen.** On the raw-framebuffer panel, Qt is
+- **Qt on the panel runs offscreen.** On the raw-framebuffer panel, Qt is
   logic only (`QT_QPA_PLATFORM=offscreen`); pixels go to `/dev/fb0` via
-  `dsi_panel.py`. On a Wayland panel (7"), Qt is a normal client instead.
+  `framebuffer.py`. On a Wayland panel (7"), Qt is a normal client instead.
 
 ## 4. Packaging your own application as a service
 
@@ -138,7 +138,7 @@ Rules this platform enforces (each one cost a debugging session):
    `VMFBInferenceRunner` flows corrupt each other's device buffers.
 3. **NPU clocks.** Raise for inference, restore after: see `app_utils/npu.py`
    (`setup_npu_for_inference` / `cleanup_npu_after_inference`).
-4. **Camera on the DSI path:** use `dsi_camera.DsiCamera` — it owns the dead
+4. **Camera on the path:** use `capture.CaptureCamera` — it owns the dead
    stream policy (tear down after 2.5 s stale, reopen every 15 s, i2c sensor
    reset after ~2 min) and the white-balance/gain handling. A bare
    `cv2.VideoCapture` on `/dev/video0` will not negotiate the ISP pipeline.
@@ -152,8 +152,8 @@ Rules this platform enforces (each one cost a debugging session):
 |---|---|
 | `app_utils/camera.py` | camera discovery, gstreamer pipeline for CSI/ISP nodes, controls, streaming |
 | `app_utils/npu.py` | NPU clock management (max/min) |
-| `object_detection/dsi_camera.py` | DSI-path camera with dead-stream policy + WB/gain |
-| `object_detection/dsi_panel.py`, `dsi_ui.py` | raw-framebuffer panel driver (rotation, status frames) |
+| `object_detection/capture.py` | -path camera with dead-stream policy + WB/gain |
+| `object_detection/framebuffer.py`, `panel_ui.py` | raw-framebuffer panel driver (rotation, status frames) |
 | `torq-examples/utils/inference.py` | `SimpleVMFBInferenceRunner` - the upstream single-output VMFB runner |
 | `torq-examples/utils/` (submodule) | upstream helpers: preprocess, vision math, YOLO postprocess/annotation, camera/display pipeline |
 

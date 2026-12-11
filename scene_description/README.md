@@ -178,8 +178,8 @@ STARTING** while the sensor comes up), and the first **PHOTO TAKEN** frame
 dims the side strips that are cropped out before the VLM. The model preloads
 at start, so the first capture is instant.
 
-The screen is the raw panel framebuffer (`dsi_panel.py` - no compositor)
-and the camera pipeline is the tuned one for this mount (`dsi_camera.py`):
+The screen is the raw panel framebuffer (`framebuffer.py` - no compositor)
+and the camera pipeline is the tuned one for this mount (`capture.py`):
 EMA frame smoothing, soft auto-exposure on the sensor subdev, display white
 balance, dead-stream reopen, and the verified upright orientation. The model
 sees the white-balance-corrected frame (horizontally flipped).

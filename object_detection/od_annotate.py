@@ -3,7 +3,7 @@
 
 """Our own box annotation, so orientation compensation lives in the draw step.
 
-The camera frame logic (DsiCamera + the canvas transforms in run_gui/run_cli)
+The camera frame logic (CaptureCamera + the canvas transforms in run_gui/run_cli)
 is fixed and must not be touched: what it hands the panel is correct. Upstream's
 `annotate_frame` draws detection-space boxes verbatim; on this camera mount that
 comes out upside down relative to the image, so we draw the boxes ourselves

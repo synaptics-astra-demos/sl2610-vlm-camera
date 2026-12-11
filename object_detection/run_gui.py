@@ -79,16 +79,16 @@ CAMERA_WIDTH, CAMERA_HEIGHT, CAMERA_FPS = 640, 480, 30  # explicit size: unconst
 
 class Signals(QObject):
     update_image = pyqtSignal(object)   # BGR numpy frame (annotated when detections exist)
-    update_status = pyqtSignal(str)     # detection summary line (non-DSI displays)
+    update_status = pyqtSignal(str)     # detection summary line (non- displays)
 
 
 class DetectionApp(QWidget):
     def __init__(self, camera, models_dir, variant, rotate=0, window_size=None,
-                 dsi=False, dsi_panel=None, annotate_orient=None):
+                 panel_mode=False, framebuffer=None, annotate_orient=None):
         super().__init__()
         self._window_size = window_size
         self._button = None
-        self._dsi = dsi
+        self._panel_mode = panel_mode
         self.camera = camera
         self.rotate = rotate
         self.models_dir = models_dir
@@ -121,13 +121,13 @@ class DetectionApp(QWidget):
         if self._button is not None:
             threading.Thread(target=self._button_loop, daemon=True).start()
 
-        self._dsi_panel = dsi_panel
+        self._dsi_panel = framebuffer
 
     def _init_ui(self):
         self.setWindowTitle("Object Detection — Astra SL2610")
         w, h = self._window_size or (WINDOW_W, WINDOW_H)
         self.resize(w, h)
-        if self._dsi:
+        if self._panel_mode:
             self.setWindowFlags(Qt.WindowType.FramelessWindowHint)
         self.setStyleSheet("background-color: #000000;")
 
@@ -143,7 +143,7 @@ class DetectionApp(QWidget):
             "background-color: #000000; color: #444444; font-size: 15px;")
         layout.addWidget(self.image_label, stretch=1)
 
-        if not self._dsi:
+        if not self._panel_mode:
             self.status_label = QLabel("")
             self.status_label.setStyleSheet(
                 "color: #AAAAAA; font-size: 15px; background-color: #111111;")
@@ -158,18 +158,18 @@ class DetectionApp(QWidget):
                 if not model.is_file():
                     raise FileNotFoundError(
                         f"Model not found at {model}. Run: python setup_models.py")
-                if self._dsi:
-                    import dsi_camera
-                    dsi_camera.log("model: loading %s" % model.name)
+                if self._panel_mode:
+                    import capture
+                    capture.log("model: loading %s" % model.name)
                 # cpu allocator: dmabuf faults in XRAM with torq_runtime 2.3.0
                 # + this vmfb (see run_cli.py --tda)
                 flags = build_runtime_flags("cpu")
                 self._runner = SimpleVMFBInferenceRunner(str(model), runtime_flags=flags)
                 self._process_fn = make_process_fn(
                     self._runner, self._labels(), VARIANTS[self.variant])
-                if self._dsi:
-                    import dsi_camera
-                    dsi_camera.log("model: ready")
+                if self._panel_mode:
+                    import capture
+                    capture.log("model: ready")
         return self._runner
 
     def _labels(self):
@@ -195,7 +195,7 @@ class DetectionApp(QWidget):
                 with self._lock:
                     # this camera mount: flip(0) is the upright view (same as the
                     # scene demo's viewfinder), then the requested rotation
-                    if self._dsi:
+                    if self._panel_mode:
                         canvas = rotate_frame(cv2.flip(frame, 0), self.rotate)
                     else:
                         canvas = rotate_frame(frame, self.rotate)
@@ -208,20 +208,20 @@ class DetectionApp(QWidget):
                 self.signals.update_image.emit(annotated.copy())
                 self.signals.update_status.emit(summary)
             except Exception as exc:
-                if self._dsi:
-                    import dsi_camera
-                    dsi_camera.log("detect: ERROR %r" % exc)
+                if self._panel_mode:
+                    import capture
+                    capture.log("detect: ERROR %r" % exc)
                 self.signals.update_status.emit(f"Error: {exc}")
                 time.sleep(1.0)
             time.sleep(interval)
 
     def _preview_loop(self):
         frame_interval = 1.0 / PREVIEW_FPS
-        if self._dsi:
-            # DSI panels use the dsi_camera wrapper: dead-stream policy, WB
+        if self._panel_mode:
+            # panels use the capture wrapper: dead-stream policy, WB
             # correction, gain control (same as the scene demo's viewfinder)
-            import dsi_camera
-            cam = dsi_camera.DsiCamera(self.camera, width=CAMERA_WIDTH,
+            import capture
+            cam = capture.CaptureCamera(self.camera, width=CAMERA_WIDTH,
                                        height=CAMERA_HEIGHT, gain=512)
             try:
                 while self._running:
@@ -251,9 +251,9 @@ class DetectionApp(QWidget):
                 annotated = self._last_annotated
                 if annotated is not None:
                     cv2.imwrite(SAVE_PATH, annotated)
-                    if self._dsi:
-                        import dsi_camera
-                        dsi_camera.log("capture: saved %s" % SAVE_PATH)
+                    if self._panel_mode:
+                        import capture
+                        capture.log("capture: saved %s" % SAVE_PATH)
             time.sleep(0.05)
 
     def closeEvent(self, event):
@@ -290,13 +290,13 @@ def parse_args():
     parser.add_argument("--rotate", type=int, choices=[0, 90, 180, 270], default=0,
                         help="Rotate the camera feed (degrees clockwise, default: %(default)s)")
     parser.add_argument("--window-size", help="Window size as WxH, e.g. 640x480 "
-                        "for the 2.8in DSI panel (default: orientation-specific size)")
+                        "for the 2.8in panel (default: orientation-specific size)")
     parser.add_argument("--annotate-orient", choices=sorted(od_annotate._COMPENSATIONS),
                         default=od_annotate.DEFAULT_ORIENT,
                         help="box orientation compensation against the panel (default: %(default)s)")
     parser.add_argument("--display", choices=["ws-7-inch", "ws-2.8-inch"],
                         default="ws-2.8-inch",
-                        help="target panel: 'ws-2.8-inch' Waveshare 2.8in DSI LCD "
+                        help="target panel: 'ws-2.8-inch' Waveshare 2.8in  LCD "
                              "(default, raw framebuffer) or 'ws-7-inch' Qt window")
     return parser.parse_args()
 
@@ -304,29 +304,29 @@ def parse_args():
 def main():
     args = parse_args()
     models_dir = Path(args.models) if args.models else od_model_dir()
-    dsi = args.display == "ws-2.8-inch"
+    panel_mode = args.display == "ws-2.8-inch"
 
     dsi_panel_inst = None
-    if dsi:
+    if panel_mode:
         # raw-fb panel: no compositor involved (Qt runs headless as logic only).
         # minimal, not offscreen: the image's Qt plugin set has no offscreen,
         # and Qt's default search path misses the Yocto plugin dir
         os.environ["QT_QPA_PLATFORM"] = "minimal"
         os.environ.setdefault("QT_QPA_PLATFORM_PLUGIN_PATH",
                               "/usr/lib/plugins/platforms")
-        import dsi_camera
-        import dsi_panel
-        import dsi_ui
-        dsi_panel_inst = dsi_panel.DsiPanel()
-        dsi_panel_inst.update(dsi_ui.status_frame("STARTING", "loading model and camera"))
+        import capture
+        import framebuffer
+        import panel_ui
+        dsi_panel_inst = framebuffer.FrameBuffer()
+        dsi_panel_inst.update(panel_ui.status_frame("STARTING", "loading model and camera"))
 
     try:
         camera = resolve_camera_device(args.camera_device)
     except CameraError as exc:
         print(f"ERROR: {exc}")
         if dsi_panel_inst is not None:
-            import dsi_ui
-            dsi_panel_inst.update(dsi_ui.status_frame("CAMERA NOT FOUND", str(exc)))
+            import panel_ui
+            dsi_panel_inst.update(panel_ui.status_frame("CAMERA NOT FOUND", str(exc)))
         sys.exit(1)
     print(f"Camera: {camera}")
 
@@ -336,7 +336,7 @@ def main():
 
     setup_npu_for_inference()
 
-    if not dsi:
+    if not panel_mode:
         from app_utils.display import enable_wayland_display
         enable_wayland_display()
         os.environ["WESTON_DISABLE_GBM_MODIFIERS"] = "true"
@@ -346,12 +346,12 @@ def main():
     if args.window_size:
         w, h = args.window_size.lower().split("x")
         window_size = (int(w), int(h))
-    if dsi and window_size is None:
+    if panel_mode and window_size is None:
         window_size = (640, 480)
 
     app = QApplication(sys.argv)
     window = DetectionApp(camera, models_dir, args.variant, args.rotate,
-                          window_size=window_size, dsi=dsi, dsi_panel=dsi_panel_inst,
+                          window_size=window_size, panel_mode=panel_mode, framebuffer=dsi_panel_inst,
                           annotate_orient=args.annotate_orient)
     window.show()
     sys.exit(app.exec())

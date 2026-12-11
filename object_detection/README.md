@@ -43,7 +43,7 @@ python run_cli.py --save-image             # also write od_capture.jpg with boxe
 GUI — live annotated viewfinder:
 
 ```sh
-python run_gui.py --display ws-2.8-inch    # Waveshare 2.8in DSI panel (default)
+python run_gui.py --display ws-2.8-inch    # Waveshare 2.8in panel (default)
 python run_gui.py --display ws-7-inch      # Qt window on a Wayland desktop
 ```
 
@@ -55,11 +55,11 @@ annotated frame to `/home/root/od_capture.jpg`.
 ```
 object_detection/
 ├── run_cli.py        one-shot detection (camera frame or image)
-├── run_gui.py        live annotated viewfinder (DSI panel or Qt window)
+├── run_gui.py        live annotated viewfinder (panel or Qt window)
 ├── setup_models.py   model download from Hugging Face
-├── dsi_panel.py      raw-framebuffer DSI panel driver (shared with scene_description)
-├── dsi_ui.py         panel status/overlay drawing helpers (shared with scene_description)
-├── dsi_camera.py     camera/logging helpers (shared with scene_description)
+├── framebuffer.py      raw-framebuffer panel driver (shared with scene_description)
+├── panel_ui.py         panel status/overlay drawing helpers (shared with scene_description)
+├── capture.py     camera/logging helpers (shared with scene_description)
 ├── button.py         GPIO capture button (shared with scene_description)
 └── requirements.txt  numpy, opencv-python-headless, Pillow
 ```
