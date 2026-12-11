@@ -306,7 +306,7 @@ def main():
     models_dir = Path(args.models) if args.models else od_model_dir()
     panel_mode = args.display == "ws-2.8-inch"
 
-    dsi_panel_inst = None
+    framebuffer_inst = None
     if panel_mode:
         # raw-fb panel: no compositor involved (Qt runs headless as logic only).
         # minimal, not offscreen: the image's Qt plugin set has no offscreen,
@@ -317,16 +317,16 @@ def main():
         import capture
         import framebuffer
         import panel_ui
-        dsi_panel_inst = framebuffer.FrameBuffer()
-        dsi_panel_inst.update(panel_ui.status_frame("STARTING", "loading model and camera"))
+        framebuffer_inst = framebuffer.FrameBuffer()
+        framebuffer_inst.update(panel_ui.status_frame("STARTING", "loading model and camera"))
 
     try:
         camera = resolve_camera_device(args.camera_device)
     except CameraError as exc:
         print(f"ERROR: {exc}")
-        if dsi_panel_inst is not None:
+        if framebuffer_inst is not None:
             import panel_ui
-            dsi_panel_inst.update(panel_ui.status_frame("CAMERA NOT FOUND", str(exc)))
+            framebuffer_inst.update(panel_ui.status_frame("CAMERA NOT FOUND", str(exc)))
         sys.exit(1)
     print(f"Camera: {camera}")
 
@@ -351,7 +351,7 @@ def main():
 
     app = QApplication(sys.argv)
     window = DetectionApp(camera, models_dir, args.variant, args.rotate,
-                          window_size=window_size, panel_mode=panel_mode, framebuffer=dsi_panel_inst,
+                          window_size=window_size, panel_mode=panel_mode, framebuffer=framebuffer_inst,
                           annotate_orient=args.annotate_orient)
     window.show()
     sys.exit(app.exec())

@@ -510,7 +510,7 @@ def main():
     args.panel_mode = args.display == "ws-2.8-inch"
     args.prompt = _resolve_prompt(args.prompt)
 
-    dsi_panel_inst = None
+    framebuffer_inst = None
     if args.panel_mode:
         # raw-fb panel: no compositor involved (Qt runs headless as logic only).
         # Take over the screen immediately so boot never shows a black panel:
@@ -524,16 +524,16 @@ def main():
         import framebuffer
         import panel_ui
         capture.log("prompt: %r" % args.prompt)
-        dsi_panel_inst = framebuffer.FrameBuffer()
-        dsi_panel_inst.update(panel_ui.status_frame("STARTING", "loading model and camera"))
+        framebuffer_inst = framebuffer.FrameBuffer()
+        framebuffer_inst.update(panel_ui.status_frame("STARTING", "loading model and camera"))
 
     try:
         camera = resolve_camera_device(args.camera_device)
     except CameraError as exc:
         print(f"ERROR: {exc}")
-        if dsi_panel_inst is not None:
+        if framebuffer_inst is not None:
             import panel_ui
-            dsi_panel_inst.update(panel_ui.status_frame("CAMERA NOT FOUND", str(exc)))
+            framebuffer_inst.update(panel_ui.status_frame("CAMERA NOT FOUND", str(exc)))
         sys.exit(1)
     print(f"Camera: {camera}")
 
@@ -559,7 +559,7 @@ def main():
     app = QApplication(sys.argv)
     window = CameraApp(camera, args.models, args.prompt, args.rotate,
                        window_size=window_size, panel_mode=args.panel_mode,
-                       framebuffer=dsi_panel_inst)
+                       framebuffer=framebuffer_inst)
     window.show()
     sys.exit(app.exec())
 
