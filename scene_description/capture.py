@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright © 2026 Synaptics Incorporated.
 
-"""Camera pipeline for run_gui.py --dsi mode.
+"""Camera pipeline for run_gui.py panel mode.
 
 The board-proven stack from the original vlm_camera demo: plain V4L2 open
 with pinned analogue gain, EMA frame smoothing, soft auto-exposure, display
