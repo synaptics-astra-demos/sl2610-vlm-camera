@@ -308,8 +308,12 @@ def main():
 
     dsi_panel_inst = None
     if dsi:
-        # raw-fb panel: no compositor involved (Qt runs offscreen as logic only).
-        os.environ["QT_QPA_PLATFORM"] = "offscreen"
+        # raw-fb panel: no compositor involved (Qt runs headless as logic only).
+        # minimal, not offscreen: the image's Qt plugin set has no offscreen,
+        # and Qt's default search path misses the Yocto plugin dir
+        os.environ["QT_QPA_PLATFORM"] = "minimal"
+        os.environ.setdefault("QT_QPA_PLATFORM_PLUGIN_PATH",
+                              "/usr/lib/plugins/platforms")
         import dsi_camera
         import dsi_panel
         import dsi_ui

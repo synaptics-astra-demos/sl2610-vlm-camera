@@ -509,10 +509,14 @@ def main():
 
     dsi_panel_inst = None
     if args.dsi:
-        # raw-fb panel: no compositor involved (Qt runs offscreen as logic only).
+        # raw-fb panel: no compositor involved (Qt runs headless as logic only).
         # Take over the screen immediately so boot never shows a black panel:
         # the status frame stays up until the first preview frame is drawn.
-        os.environ["QT_QPA_PLATFORM"] = "offscreen"
+        # minimal, not offscreen: the image's Qt plugin set has no offscreen,
+        # and Qt's default search path misses the Yocto plugin dir
+        os.environ["QT_QPA_PLATFORM"] = "minimal"
+        os.environ.setdefault("QT_QPA_PLATFORM_PLUGIN_PATH",
+                              "/usr/lib/plugins/platforms")
         import dsi_camera
         import dsi_panel
         import dsi_ui
