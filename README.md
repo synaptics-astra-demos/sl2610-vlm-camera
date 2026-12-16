@@ -7,6 +7,7 @@ A reference design for an AI-powered camera built on the **Synaptics Coralboard 
 ## Table of contents
 
 1. [Intro](#1-intro)
+   - 1.1 [Project structure](#project-structure)
 2. [Connecting the peripherals](#2-connecting-the-peripherals)
 3. [Running the demo](#3-running-the-demo)
    - 3.1 [Pre-built image](#31-pre-built-image)
@@ -31,6 +32,48 @@ The demo captures a photo with the camera module, runs the LiquidAI **LFM2-VL-45
 compiler](https://developer.synaptics.com/docs/tutorials/torq/introduction). For
 example, see the [object detection demo](#42-object-detection-demo-yolo26n) to see
 how you can deploy an object detection model (YOLO26n) on the same camera.
+
+### Project structure
+
+```
+sl2610-vlm-camera/
+├── README.md                  this file
+├── LICENSE.txt
+├── requirements.txt           Python dependencies (image venv or pip)
+├── scene_description/         VLM demo: capture -> caption on the 2.8" panel
+│   ├── run_gui.py             entry point: viewfinder, capture button, caption UI
+│   ├── run_cli.py             headless runner
+│   ├── capture.py             camera wrapper for the panel path (WB, gain, dead-stream policy)
+│   ├── framebuffer.py         raw-framebuffer panel writer (rotation, status frames)
+│   ├── panel_ui.py            overlay / status drawing helpers
+│   ├── button.py              GPIO capture button
+│   ├── setup_demo.py          LFM2-VL-450M model download
+│   ├── prompt.txt             default capture prompt
+│   ├── display/               systemd unit + weston config for auto-start
+│   ├── overlay/               panel device-tree overlay (.dtso/.dtbo) for stock images
+│   ├── images/                panel photos used in the docs
+│   ├── README.md / requirements.txt
+├── object_detection/          YOLO26n sibling demo: live object detection
+│   ├── run_gui.py             live annotated viewfinder on the panel
+│   ├── run_cli.py             one-shot detection runner
+│   ├── setup_models.py        YOLO26n model download
+│   ├── od_annotate.py         box annotation with orientation compensation
+│   ├── capture.py             same panel-path helpers as scene_description
+│   ├── framebuffer.py         (framebuffer.py)
+│   ├── panel_ui.py            (panel_ui.py)
+│   ├── button.py              (button.py)
+│   ├── requirements.txt
+│   ├── README.md
+│   └── CUSTOM_APPS.md         guide: run your own compiled model
+├── app_utils/                 shared helpers used by both demos
+│   ├── camera.py              camera discovery / open / capture
+│   ├── npu.py                 NPU clock + runtime setup
+│   ├── display.py             display / compositor helpers
+│   ├── paths.py               model and data paths
+│   └── demo_utils.py          dependency checks, demo wiring
+└── torq-examples/             git submodule (pinned): upstream torq examples -
+                               NPU runtime utils, LFM2-VL-450M engine, reference demos
+```
 
 ## 2. Connecting the peripherals
 
