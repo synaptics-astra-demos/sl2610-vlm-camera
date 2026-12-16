@@ -58,10 +58,10 @@ sl2610-vlm-camera/
 │   ├── run_cli.py             one-shot detection runner
 │   ├── setup_models.py        YOLO26n model download
 │   ├── od_annotate.py         box annotation with orientation compensation
-│   ├── capture.py             same panel-path helpers as scene_description
-│   ├── framebuffer.py         (framebuffer.py)
-│   ├── panel_ui.py            (panel_ui.py)
-│   ├── button.py              (button.py)
+│   ├── capture.py             panel-path helpers, same set as scene_description:
+│   ├── framebuffer.py         capture.py / framebuffer.py /
+│   ├── panel_ui.py            panel_ui.py / button.py
+│   ├── button.py
 │   ├── requirements.txt
 │   ├── README.md
 │   └── CUSTOM_APPS.md         guide: run your own compiled model
