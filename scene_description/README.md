@@ -219,7 +219,7 @@ The camera image is not rotated by default. If it appears upside down, add `--ro
 
 ## Options
 
-- `--display`: (GUI) target panel - `ws-7-inch` (default, Waveshare 7" panel via Wayland/Qt) or `ws-2.8-inch` (Waveshare 2.8" panel, viewfinder straight on the panel's raw framebuffer with Qt offscreen, PHOTO TAKEN/caption UI, model preloaded at start)
+- `--display`: (GUI) target panel - `ws-7-inch` (default, Waveshare 7" panel via Wayland/Qt) or `ws-2.8-inch` (Waveshare 2.8" panel, viewfinder straight on the panel's raw framebuffer with Qt headless (`minimal` platform), PHOTO TAKEN/caption UI, model preloaded at start)
 - `--camera-device`: camera to use, e.g. `/dev/video0`, or `auto` (default) to pick the first camera found (a USB camera is preferred over a MIPI CSI camera when both are connected)
 - `--rotate`: rotate the camera feed clockwise by `0` (default), `90`, `180` or `270` degrees. If your camera is mounted upside down, use `--rotate 180`
 - `--prompt`: prompt sent to the VLM for each captured photo - a literal string or a path to a text file (this directory's `prompt.txt` is the one-sentence form). Defaults to `"Describe this image in two sentences."`

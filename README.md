@@ -182,7 +182,7 @@ Then power-cycle.
 
 **Software flow** - what runs where:
 
-- **Entry** - `run_gui.py::main()`: sets `QT_QPA_PLATFORM=offscreen` (Qt is logic only), creates the raw-framebuffer panel writer (`framebuffer.FrameBuffer`), resolves the camera, raises the NPU clocks, and starts `CameraApp`. The unit in `display/scene_description.service` launches exactly this command at boot.
+- **Entry** - `run_gui.py::main()`: sets `QT_QPA_PLATFORM=minimal` with `QT_QPA_PLATFORM_PLUGIN_PATH=/usr/lib/plugins/platforms` (Qt is logic only; the image's Qt plugin set has no offscreen), creates the raw-framebuffer panel writer (`framebuffer.FrameBuffer`), resolves the camera, raises the NPU clocks, and starts `CameraApp`. The unit in `display/scene_description.service` launches exactly this command at boot.
 - **Viewfinder** - `CameraApp._preview_loop()`: on the path each frame comes from `capture.CaptureCamera.read()` (white-balance-corrected, with the dead-stream/reopen policy), gets oriented, and goes to the panel via `FrameBuffer.show_frame()`; the desktop path streams `app_utils.camera.Camera` frames into a Qt label instead.
 - **Capture** - the physical button (`button.py`, GPIO `gpiochip5:10`) or the on-screen shutter calls `_on_capture()`, which freezes the current frame and, on the panel, dims it behind a progress bar (`panel_ui.draw_bar`).
 - **Caption** - `_describe_then_resume()`: center-crops the frozen frame to a square, resizes to 256x256, runs the vision encoder (`LFM2VL.encode_image()`), then streams the caption token by token (`LFM2VL.infer_stream(prompt)`), redrawing each chunk on the frozen photo with `panel_ui.draw_caption()`. The engine (`torq-examples/LiquidAI/LiquidAI-LFM2-VL-450M`) wraps the W8 VMFB model set on the NPU.

@@ -82,8 +82,10 @@ Two environment facts that will bite you otherwise:
   faults in XRAM (`xram_write: accessing memory out of bounds`) with
   torq_runtime 2.3.0 + the current `yolo26n_npu.vmfb`. Inference still runs on
   the NPU either way — the flag only picks where buffers live.
-- **Qt on the panel runs offscreen.** On the raw-framebuffer panel, Qt is
-  logic only (`QT_QPA_PLATFORM=offscreen`); pixels go to `/dev/fb0` via
+- **Qt on the panel runs headless.** On the raw-framebuffer panel, Qt is
+  logic only (`QT_QPA_PLATFORM=minimal` plus
+  `QT_QPA_PLATFORM_PLUGIN_PATH=/usr/lib/plugins/platforms`, since the image's
+  Qt plugin set has no offscreen plugin); pixels go to `/dev/fb0` via
   `framebuffer.py`. On a Wayland panel (7"), Qt is a normal client instead.
 
 ## 4. Packaging your own application as a service
@@ -104,7 +106,8 @@ After=multi-user.target
 [Service]
 Type=simple
 # Qt as a logic-only process on the raw-fb panel:
-Environment=QT_QPA_PLATFORM=offscreen
+Environment=QT_QPA_PLATFORM=minimal
+Environment=QT_QPA_PLATFORM_PLUGIN_PATH=/usr/lib/plugins/platforms
 # venv libs first (Qt symbol stubs live there):
 Environment=LD_LIBRARY_PATH=/home/root/sl2610-vlm-camera/.venv/lib
 # Take the panel over deterministically: stop conflicting services and wait
