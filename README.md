@@ -62,6 +62,10 @@ The image boots automatically: everything - application, Python environment, mod
 
 ### 3.2 From scratch
 
+> [!WARNING]
+> **Work in progress** - this path is under active validation; steps and
+> defaults may change as the boot-stability work lands.
+
 #### 3.2.1 Intro
 
 > [!IMPORTANT]
