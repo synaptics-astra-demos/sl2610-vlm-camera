@@ -1,0 +1,10 @@
+[Unit]
+Description=Early splash logo on the 2.8in DSI panel
+After=multi-user.target
+Before=scene-description.service
+
+[Service]
+Type=oneshot
+ExecStart=/home/root/sl2610-vlm-camera/.venv/bin/python /home/root/sl2610-vlm-camera/scene_description/splash/splash.py
+StandardOutput=append:/home/root/splash.log
+StandardError=append:/home/root/splash.log
