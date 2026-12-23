@@ -1,10 +1,24 @@
 [Unit]
-Description=Early splash logo on the 2.8in DSI panel
+Description=Astra boot splash on the 2.8in DSI panel
 After=multi-user.target
 Before=scene-description.service
 
 [Service]
 Type=oneshot
+# Panel-readiness gate, identical to scene-description.service: weston is the
+# KMS master that owns the 2.8" panel at boot, and the DSI connector
+# (card0-DPI-1) only becomes the active scanout after weston lets go. Stop
+# weston, wait for the connector, then draw. On timeout we still exit 0 and
+# let splash.py run; it no-ops if the panel is absent, so a slow/missing
+# panel never blocks or fails the boot or the demo.
+ExecStartPre=/bin/sh -c 'systemctl stop weston.socket weston 2>/dev/null; \
+  for i in $(seq 1 90); do \
+    [ -d /sys/class/drm/card0-DPI-1 ] && break; sleep 1; \
+  done; exit 0'
+WorkingDirectory=/home/root/sl2610-vlm-camera/scene_description
 ExecStart=/home/root/sl2610-vlm-camera/.venv/bin/python /home/root/sl2610-vlm-camera/scene_description/splash/splash.py
 StandardOutput=append:/home/root/splash.log
 StandardError=append:/home/root/splash.log
+
+[Install]
+WantedBy=multi-user.target
