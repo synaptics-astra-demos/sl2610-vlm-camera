@@ -11,6 +11,7 @@ die mid-run; that policy is what kept the original viewfinder stable.
 """
 
 import os
+import re
 import subprocess
 import threading
 import time
@@ -142,81 +143,160 @@ class WbSmoother:
 
 
 class GainController:
-    """Soft auto-exposure for the manually-configured OV5647 subdevice.
+    """Clip-aware soft auto-exposure for the manually-configured OV5647
+    subdevice.
 
-    The sensor runs Manual exposure (open_camera pins analogue_gain); bright
-    scenes then saturate the sensor and clipping is irreversible in software.
-    This controller watches the raw frame mean and adapts:
+    The sensor runs in Manual mode (auto_exposure=1) across the full driver
+    range: exposure 4..1000, analogue_gain 16..1023. The controller tracks
+    the sensor's ACTUAL state - it reads current exposure/gain from the
+    driver at init and after every camera (re)open (resync()) - so a
+    dead-stream reopen or i2c reset can never desync the loop.
 
-      * too bright -> LOWER gain first (sharper than shorter exposure),
-        then exposure once gain hits its floor
-      * too dark   -> RESTORE gain/exposure, but never above the startup
-        (night-tuned) values
+    Strategy (measured on the board; the sensor responds ~linearly to
+    exposure while unclipped). Every move is capped at 2x per tick (4 Hz)
+    so the panel eases into the new exposure instead of snapping:
 
-    Call .tick(raw_frame_mean) from the capture loop; adaptation is
-    rate-limited (~2.5 Hz) with hysteresis so v4l2-ctl does not chatter.
+      * deep whiteout (>=70% of pixels clipped) -> halve the exposure
+        every tick until the highlights are back; gain is halved only once
+        exposure is at its floor
+      * near the clip boundary (>=40%) -> gentler ~1.5x steps so the loop
+        lands on the equilibrium instead of overshooting and "breathing"
+      * clipped and bright (mean > 150) -> step exposure down ~1.25x
+      * unclipped but too bright (mean > 150) -> step exposure towards
+        target
+      * too dark (mean < 90, clip < 25%) -> restore exposure at up to 2x
+        per tick; if exposure is already maxed, restore gain the same way,
+        but never above the startup (night-tuned) gain ceiling. A
+        dark-on-average frame is brightened even with clipped hotspots -
+        exposing for the room and letting the window clip is the right
+        viewfinder behaviour
+      * clipped hotspots in an otherwise well-exposed scene (window in the
+        background, mean inside the deadband) -> hold; a viewfinder cannot
+        expose for the window and the room at once
+
+    Every tick decides from the sensor's ACTUAL exposure/gain, read from
+    the driver - external writes (stream reconfiguration, driver resets,
+    manual v4l2-ctl) can move the sensor at any time, and the loop must
+    notice on the next tick instead of trusting a stale belief.
+
+    A bright-window whiteout therefore clears in ~1 s of gradual 2x steps
+    instead of the old multi-second gain-bleed that left the exposure
+    pinned at its 1000 maximum.
     """
 
-    def __init__(self, subdev, init_gain, init_exp=500, min_gain=16,
-                 min_exp=10, target=120.0, period=0.4, follow=0.7,
-                 hysteresis=8):
+    MIN_EXP, MAX_EXP = 4, 1000      # driver range (v4l2-ctl -l)
+    MIN_GAIN = 16                   # driver gain floor
+    CLIP = 248                      # per-pixel saturation threshold
+    TARGET = 120.0
+    BAND_LO, BAND_HI = 90.0, 150.0  # deadband: no action inside
+
+    def __init__(self, subdev, init_gain, period=0.25):
         self.subdev = subdev
-        self.max_gain, self.min_gain = init_gain, min_gain
-        self.max_exp, self.min_exp = init_exp, min_exp
-        self.target = target
+        self.gain_cap = init_gain   # night-tuned ceiling, never exceeded
         self.period = period
-        self.follow = follow
-        self.hysteresis = hysteresis
-        self.gain, self.exp = float(init_gain), float(init_exp)
-        self.applied_gain, self.applied_exp = init_gain, init_exp
+        self.e, self.g = self.MAX_EXP, self.gain_cap
+        self.e, self.g = self._read()
         self._t = 0.0
 
-    def _apply(self, ctrl):
-        r = subprocess.run(["v4l2-ctl", "-d", self.subdev, "-c", ctrl],
-                           capture_output=True, text=True)
-        if r.returncode == 0:
-            if ctrl.startswith("analogue_gain"):
-                self.applied_gain = int(ctrl.split("=")[1])
-            else:
-                self.applied_exp = int(ctrl.split("=")[1])
-        else:
-            log("camera: WARNING %s failed: %s" % (ctrl, r.stderr.strip()))
+    def _read(self):
+        try:
+            r = subprocess.run(["v4l2-ctl", "-d", self.subdev, "-C",
+                                "exposure,analogue_gain"],
+                               capture_output=True, text=True, timeout=2)
+            m = dict(re.findall(r"(\w+):\s*(\d+)", r.stdout))
+            e = min(max(int(m["exposure"]), self.MIN_EXP), self.MAX_EXP)
+            g = min(max(int(m["analogue_gain"]), self.MIN_GAIN), 1023)
+            return e, g
+        except Exception:
+            return self.e, self.g
 
-    def tick(self, mean):
-        if not self.subdev or mean is None or mean <= 1:
+    def resync(self):
+        """Re-track the actual sensor state (call after (re)open)."""
+        self.e, self.g = self._read()
+
+    def _apply(self, ne, ng, mean, clip):
+        # Relative hysteresis (~1%) against the actual state read this tick:
+        # stops re-writing the same value (no chatter) at any point of the
+        # range without blocking small-absolute, large-relative steps near
+        # the floor (e.g. exposure 4 -> 8).
+        if (ne is None or abs(ne - self.e) <= max(1, self.e // 100)) and \
+           (ng is None or abs(ng - self.g) <= max(1, self.g // 100)):
+            return
+        ctrl = []
+        if ne is not None and abs(ne - self.e) > max(1, self.e // 100):
+            ctrl.append("exposure=%d" % ne)
+            self.e = ne
+        if ng is not None and abs(ng - self.g) > max(1, self.g // 100):
+            ctrl.append("analogue_gain=%d" % ng)
+            self.g = ng
+        r = subprocess.run(["v4l2-ctl", "-d", self.subdev, "-c",
+                            ",".join(ctrl)],
+                           capture_output=True, text=True, timeout=2)
+        if r.returncode != 0:
+            log("camera: WARNING AE apply failed: %s" % r.stderr.strip())
+            self.e, self.g = self._read()
+        else:
+            log("camera: AE exp=%d gain=%d mean=%.0f clip=%.2f"
+                % (self.e, self.g, mean, clip))
+
+    def tick(self, frame):
+        if not self.subdev or frame is None:
             return
         now = time.time()
         if now - self._t < self.period:
             return
         self._t = now
-        ratio = mean / self.target
-        if ratio > 1.15:
-            if self.gain > self.min_gain + 1:
-                desired = max(self.min_gain, self.gain / ratio)
-                self.gain += (desired - self.gain) * self.follow
-                g = int(round(self.gain))
-                if g < self.applied_gain - self.hysteresis:
-                    self._apply("analogue_gain=%d" % g)
-            if (self.gain <= self.min_gain + 1 and self.exp > self.min_exp + 1
-                    and ratio > 1.3):
-                desired = max(self.min_exp, self.exp / ratio)
-                self.exp += (desired - self.exp) * self.follow
-                e = int(round(self.exp))
-                if e < self.applied_exp - self.hysteresis:
-                    self._apply("exposure=%d" % e)
-        elif ratio < 0.6:
-            if self.exp < self.max_exp - 1:
-                desired = min(self.max_exp, self.exp / ratio)
-                self.exp += (desired - self.exp) * self.follow
-                e = int(round(self.exp))
-                if e > self.applied_exp + self.hysteresis:
-                    self._apply("exposure=%d" % e)
-            if self.gain < self.max_gain - 1:
-                desired = min(self.max_gain, self.gain / ratio)
-                self.gain += (desired - self.gain) * self.follow
-                g = int(round(self.gain))
-                if g > self.applied_gain + self.hysteresis:
-                    self._apply("analogue_gain=%d" % g)
+        mean = float(frame.mean())
+        if mean <= 0:
+            # all-zero buffer (no real signal); a healthy sensor still
+            # shows read noise in darkness, so dark scenes stay reachable
+            return
+        clip = float((frame.max(axis=2) >= self.CLIP).mean())
+        # Decide from the sensor's actual state, not a cached belief.
+        e, g = self._read()
+        self.e, self.g = e, g
+
+        if clip > 0.7:
+            # deep whiteout: halve every tick (the frame is all clipped, so
+            # this just takes the white down)
+            ne = max(self.MIN_EXP, int(round(e * 0.5)))
+            if e <= self.MIN_EXP * 1.2 and g > self.MIN_GAIN:
+                ng = max(self.MIN_GAIN, g // 2)
+            else:
+                ng = None
+        elif clip > 0.4:
+            # near the clip boundary: gentler steps so we land on the
+            # equilibrium instead of overshooting it and breathing
+            ne = max(self.MIN_EXP, int(round(e * 0.66)))
+            if e <= self.MIN_EXP * 1.2 and g > self.MIN_GAIN:
+                ng = max(self.MIN_GAIN, g // 2)
+            else:
+                ng = None
+        elif clip > 0.1 and mean > self.BAND_HI:
+            ne = max(self.MIN_EXP, int(round(e * 0.75)))
+            ng = None
+        elif clip <= 0.1 and mean > self.BAND_HI:
+            # unclipped but bright: step towards target (already <=2x/tick)
+            ne = max(self.MIN_EXP, int(round(e * (self.TARGET / mean))))
+            ng = None
+        elif mean < self.BAND_LO and clip < 0.25:
+            # dark: restore exposure/gain, max 2x per tick so the frame
+            # brightens gradually instead of snapping. A dark-on-average
+            # frame needs light regardless of clipped hotspots (exposing
+            # for the room and letting the window clip is what a
+            # viewfinder should do); only a frame that is dark AND mostly
+            # clipped (>25%) is left alone
+            step = min(2.0, self.TARGET / mean)
+            ne = min(self.MAX_EXP, int(round(e * step)))
+            if e >= self.MAX_EXP * 0.98 and g < self.gain_cap:
+                ng = min(self.gain_cap, int(round(g * step)))
+            else:
+                ng = None
+        else:
+            # well exposed, or clipped hotspots in a fine overall scene
+            # (a viewfinder cannot expose for both the window and the room)
+            return
+        self._apply(ne, ng, mean, clip)
 
 
 # ------------------------------------------------------------ policy ------
@@ -238,13 +318,28 @@ class CaptureCamera:
         self.gain = gain
         self.smooth = smooth
         self.subdev = find_sensor_subdev()
-        self.aex = GainController(self.subdev, gain) if (aexp and self.subdev) else None
+        self.aex_enabled = aexp
+        self.aex = None
+        self._ensure_aex()
         self.wb = WbSmoother(enabled=wb)
         self.capdev = None
         self.grabber = None
         self.retry = 0.0
         self.retry_fails = 0
         self._opened = False
+
+    def _ensure_aex(self):
+        """Create the AE controller, retrying sensor-subdevice discovery if
+        the one-shot check at init missed it. A transient v4l2-ctl failure
+        at startup must not disable auto-exposure for the whole run - each
+        dead-stream reopen gives discovery another chance."""
+        if not self.aex_enabled or self.aex is not None:
+            return
+        if not self.subdev:
+            self.subdev = find_sensor_subdev()
+        if self.subdev:
+            self.aex = GainController(self.subdev, self.gain)
+            log("camera: auto-exposure enabled on %s" % self.subdev)
 
     def _teardown(self):
         if self.grabber:
@@ -276,6 +371,9 @@ class CaptureCamera:
         if capdev:
             self.capdev = capdev
             self.grabber = FreshGrabber(capdev)
+            self._ensure_aex()
+            if self.aex:
+                self.aex.resync()
             log("camera: reopened %s" % self.dev)
             return True
         return False
@@ -294,7 +392,7 @@ class CaptureCamera:
         frame = self.grabber.read() if self.grabber else None
         raw = frame
         if self.aex and frame is not None:
-            self.aex.tick(float(frame.mean()))
+            self.aex.tick(frame)
         if frame is None:
             if time.time() >= self.retry:
                 self.retry = time.time() + 15
