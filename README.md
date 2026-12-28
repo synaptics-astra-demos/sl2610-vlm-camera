@@ -11,7 +11,7 @@ A reference design for an AI-powered camera built on the **Synaptics Coralboard 
 2. [Connecting the peripherals](#2-connecting-the-peripherals)
 3. [Running the demo](#3-running-the-demo)
    - 3.1 [Pre-built image](#31-pre-built-image)
-   - 3.2 [From scratch](#32-from-scratch)
+   - 3.2 [From scratch](#32-manual-installation-aka-from-scratch)
      - 3.2.1 [Intro](#321-intro)
      - 3.2.2 [File structure](#322-file-structure)
      - 3.2.3 [Cloning the repo](#323-cloning-the-repo)
