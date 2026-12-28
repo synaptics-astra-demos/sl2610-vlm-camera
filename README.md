@@ -1,8 +1,8 @@
 # AI-Powered Camera Built with Synaptics Coralboard SL
 
-A reference design for an AI-powered camera built on the **Synaptics Coralboard SL**, with a **2.8" display**. It accompanies the blog post [Build Your Own AI-Powered Camera with Coralboard SL](LINK-TO-COME).
+A reference design for an AI-powered camera built on the **Synaptics Coralboard SL**, with a **2.8" display**. It accompanies the blog post [Build Your Own AI-Powered Camera with Coralboard SL](https://developer.synaptics.com/blog/coralboard-vlm-camera).
 
-> **Status:** work in progress. A prebuilt Yocto image is published in [Releases](../../releases); the application that runs on it lives in this repo (or can be set up from scratch on a stock image - see [3.2](#32-from-scratch)).
+> **Status:** A prebuilt Yocto image is published in [Releases](../../releases). The application that runs on it lives in this repo and can be manually setup in a stock Astra SDK image - see [3.2](#32-from-scratch)). The app has been tested with the stock Linux image based on **Astra SDK v2.7.0**.
 
 ## Table of contents
 
@@ -28,7 +28,7 @@ A reference design for an AI-powered camera built on the **Synaptics Coralboard 
 
 This project shows how to turn a Coralboard SL and the camera reference kit into a standalone AI camera. The board captures images, runs AI models on-device, and shows the results on the 2.8" display. No cloud connection is needed for inference.
 
-The demo captures a photo with the camera module, runs the LiquidAI **LFM2-VL-450M** vision-language model on the Coral NPU, and renders the generated scene description on the display. A live viewfinder runs until a capture is taken. The VLM is just one demo: you can deploy your own model using the [torq
+The demo captures a photo with the camera module, runs the LiquidAI **LFM2-VL-450M** vision-language model on the Torq AI Engine with Coral NPU, and renders the generated scene description on the display. A live viewfinder runs until a capture is taken. The VLM is just one demo: you can deploy your own model using the [torq
 compiler](https://developer.synaptics.com/docs/tutorials/torq/introduction). For
 example, see the [object detection demo](#42-object-detection-demo-yolo26n) to see
 how you can deploy an object detection model (YOLO26n) on the same camera.
@@ -89,6 +89,8 @@ sl2610-vlm-camera/
 
 ## 3. Running the demo
 
+There are two options for running the app - using the pre-built image or manual installation. Choose which path you want to take. 
+
 ### 3.1 Pre-built image
 
 1. Download the latest image from [Releases](../../releases).
@@ -103,7 +105,7 @@ More information about flashing can be found [here](https://developer.synaptics.
 
 The image boots automatically: everything - application, Python environment, models - is baked in, and the demo service starts at boot. There is nothing to install. See the [user guide](#4-user-guide) for the demo flow and how to use it.
 
-### 3.2 From scratch
+### 3.2 Manual installation (a.k.a. From scratch) 
 
 > [!WARNING]
 > **Work in progress** - this path is under active validation and may not
@@ -113,18 +115,16 @@ The image boots automatically: everything - application, Python environment, mod
 #### 3.2.1 Intro
 
 > [!IMPORTANT]
-> **This section assumes** you already have the stock image and are familiar with Coral: an image running on the board, `adb` installed on your computer, and the board able to reach the internet. If you're brand new to Coral, we recommend you read the [Getting started](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started) guide before following these instructions; the [user guide](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/user-guide) covers the board in more detail.
+> **This section assumes** you already have the stock Astra SDK image and are familiar with Coral: an image running on the board, `adb` installed on your computer, and the board able to reach the internet. If you're brand new to Coral, we recommend you read the [Getting started](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/get-started) guide before following these instructions; the [user guide](https://developer.synaptics.com/docs/developer-kits/coralboard/sl/user-guide) covers the board in more detail.
 
-There are 4 steps to run the demo on a stock Coralboard:
+There are 4 steps to run the demo on a Coralboard SL with a stock Linux image:
 
 1. [Clone the repo](#323-cloning-the-repo)
 2. [Set up the panel](#324-panel-overlay-dtbo)
 3. [Install packages and download the models](#325-installing-packages-and-models)
 4. [Create a service that runs the demo automatically on startup](#326-creating-the-service-auto-start)
 
-The panel switch alone needs no image hosting and no rebuild: the v2.7.0+
-kernel enables `fw_setenv` support, so pointing the stock image at the 2.8"
-panel is copy the `.dtbo`, set the env, power-cycle ([3.2.4](#324-panel-overlay-dtbo)).
+By default, the Astra SDK for Coralboard SL supports a 7" touchscreen display. Changing to a 2.8" display requires modifying the device tree. As of Astra SDK v2.7.0, this can be done using `fw_setenv` on the Linux shell. See details in section [3.2.4](#324-panel-overlay-dtbo).
 
 #### 3.2.2 File structure
 
